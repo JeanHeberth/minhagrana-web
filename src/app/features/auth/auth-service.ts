@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { catchError, finalize, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
 import { authUrl } from './auth-endpoints';
@@ -32,6 +32,20 @@ export class AuthService {
       map(({ accessToken }) => ({ id: Symbol(), accessToken })),
       tap((sessao) => this.estado.set(sessao)),
     );
+  }
+
+  recuperarSenha(email: string): Observable<HttpResponse<void>> {
+    return this.http.post<void>(`${authUrl}/recuperar-senha`, { email }, { observe: 'response' });
+  }
+
+  redefinirSenha(token: string, novaSenha: string): Observable<HttpResponse<void>> {
+    return this.http
+      .post<void>(`${authUrl}/redefinir-senha`, { token, novaSenha }, { observe: 'response' })
+      .pipe(
+        tap(({ status }) => {
+          if (status === 204) this.estado.set(null);
+        }),
+      );
   }
 
   restaurar(): Observable<SessaoAtiva | null> {
