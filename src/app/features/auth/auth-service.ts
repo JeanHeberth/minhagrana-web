@@ -80,6 +80,17 @@ export class AuthService {
     return this.renovacao;
   }
 
+  /** Troca só o access token, mantendo a identidade da sessão (troca de senha, MG-101). */
+  atualizarToken(accessToken: string): void {
+    const atual = this.sessao();
+    if (atual) this.estado.set({ id: atual.id, accessToken });
+  }
+
+  /** Descarta a sessão local sem chamar o servidor (conta excluída). */
+  descartarSessao(): void {
+    this.estado.set(null);
+  }
+
   encerrarLocalmente(sessao: SessaoAtiva): boolean {
     if (this.sessao() !== sessao) return false;
     this.estado.set(null);

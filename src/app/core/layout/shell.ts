@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '../../features/auth/auth-service';
+import { PerfilService } from '../../features/perfil/perfil-service';
 import { MenuLateral } from './menu-lateral';
 import { NavegacaoInferior } from './navegacao-inferior';
 
@@ -19,6 +20,9 @@ import { NavegacaoInferior } from './navegacao-inferior';
       }
       <main class="conteudo" [class.celular]="celular()">
         <div class="acoes-sessao">
+          @if (perfil.usuario(); as usuario) {
+            <span class="nome-usuario" data-testid="cabecalho-nome">{{ usuario.nome }}</span>
+          }
           <button
             matButton
             type="button"
@@ -41,7 +45,12 @@ import { NavegacaoInferior } from './navegacao-inferior';
 export class Shell {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly perfil = inject(PerfilService);
   protected readonly saindo = signal(false);
+
+  constructor() {
+    this.perfil.garantirCarregado();
+  }
 
   protected sair(): void {
     if (this.saindo()) return;
