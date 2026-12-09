@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  width: 248px;
+  flex: none;
+}
+
+.menu {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 24px 16px;
+  background: #fff;
+  border-right: 1px solid #e0e8e3;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: #0b3d2e;
+}
+
+.marca {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #12805c;
+  color: #fff;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: #1c2b24;
+  text-decoration: none;
+
+  &:hover {
+    background: #eef3f0;
+  }
+
+  &.ativo {
+    background: #e1f1ea;
+    color: #0b3d2e;
+    font-weight: 600;
+  }
+}

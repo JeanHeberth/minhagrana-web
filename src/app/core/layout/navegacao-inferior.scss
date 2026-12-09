@@ -1,0 +1,39 @@
+.barra {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-around;
+  height: 71px;
+  background: #fff;
+  border-top: 1px solid #e0e8e3;
+}
+
+.aba {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  color: #55655d;
+  text-decoration: none;
+  cursor: pointer;
+
+  &.ativo {
+    color: #12805c;
+    font-weight: 600;
+  }
+}
+
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: 87px;
+  z-index: 11;
+}
