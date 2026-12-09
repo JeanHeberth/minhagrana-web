@@ -1,0 +1,45 @@
+main {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+  box-sizing: border-box;
+  padding: 1rem;
+}
+
+mat-card {
+  inline-size: min(100%, 30rem);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+mat-card-content {
+  padding: 1.5rem;
+}
+
+h1 {
+  font-size: var(--mat-sys-headline-medium-size);
+  line-height: var(--mat-sys-headline-medium-line-height);
+  margin: 0 0 1.5rem;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+mat-form-field {
+  min-inline-size: 0;
+}
+
+p {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.erro {
+  color: var(--mat-sys-error);
+}
+
+a {
+  margin-block-start: 1rem;
+}
