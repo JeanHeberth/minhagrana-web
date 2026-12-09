@@ -3,6 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
+import { AuthService } from './features/auth/auth-service';
+
+const sessaoAtiva = {
+  provide: AuthService,
+  useValue: { sessao: () => ({ accessToken: 'token-sintetico' }) },
+};
 
 describe('rotas', () => {
   const casos: [string, string][] = [
@@ -21,7 +27,9 @@ describe('rotas', () => {
   ];
 
   it.each(casos)('carrega %s', async (url, testId) => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient()] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), sessaoAtiva],
+    });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url);
     expect(TestBed.inject(Router).url).toBe(url);
