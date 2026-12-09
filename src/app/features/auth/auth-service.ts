@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { catchError, finalize, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { authUrl } from './auth-endpoints';
 
 interface Credenciais {
   email: string;
@@ -17,7 +17,6 @@ interface RespostaSessao {
   accessToken: string;
 }
 
-const authUrl = `${environment.apiUrl}/auth`;
 const opcoes = { withCredentials: true };
 
 @Injectable({ providedIn: 'root' })

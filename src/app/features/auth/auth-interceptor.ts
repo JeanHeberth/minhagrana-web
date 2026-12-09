@@ -3,7 +3,7 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/comm
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { apiV1Url, authUrl } from './auth-endpoints';
 import { AuthService, SessaoAtiva } from './auth-service';
 
 function comBearer(requisicao: HttpRequest<unknown>, token: string) {
@@ -12,13 +12,13 @@ function comBearer(requisicao: HttpRequest<unknown>, token: string) {
 
 export const authInterceptor: HttpInterceptorFn = (requisicao, next) => {
   const base = inject(DOCUMENT).baseURI;
-  const api = new URL(environment.apiUrl, base);
+  const api = new URL(apiV1Url, base);
   const destino = new URL(requisicao.url, base);
-  const prefixo = api.pathname.replace(/\/$/, '') + '/';
+  const autenticacao = new URL(authUrl, base);
   if (
     destino.origin !== api.origin ||
-    !destino.pathname.startsWith(prefixo) ||
-    destino.pathname.startsWith(prefixo + 'auth/')
+    !destino.pathname.startsWith(`${api.pathname}/`) ||
+    destino.pathname.startsWith(`${autenticacao.pathname}/`)
   ) {
     return next(requisicao);
   }
