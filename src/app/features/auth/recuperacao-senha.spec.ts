@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { appConfig } from '../../app.config';
+import { descartarCabecalho } from '../../testing/descartar-cabecalho';
 
 describe('MG-43 / MG-44 — recuperação de senha', () => {
   const auth = `${environment.apiUrl}/v1/auth`;
@@ -20,7 +21,10 @@ describe('MG-43 / MG-44 — recuperação de senha', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    descartarCabecalho(http);
+    http.verify();
+  });
 
   function elemento<T extends HTMLElement>(id: string): T {
     return harness.routeNativeElement!.querySelector<T>(`[data-testid="${id}"]`)!;

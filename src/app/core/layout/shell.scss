@@ -15,5 +15,12 @@
 
 .acoes-sessao {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.nome-usuario {
+  font: var(--mat-sys-label-large);
+  overflow-wrap: anywhere;
 }
