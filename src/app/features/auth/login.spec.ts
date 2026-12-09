@@ -1,10 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { GuardsCheckStart, Router } from '@angular/router';
+import { filter, firstValueFrom } from 'rxjs';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { appConfig } from '../../app.config';
+import { authGuard } from './auth-guard';
 
 describe('MG-39 / MG-40', () => {
   const api = environment.apiUrl;
@@ -69,9 +71,74 @@ describe('MG-39 / MG-40', () => {
     expect(elemento('erro-login').textContent).toContain(mensagem);
   });
 
-  it('TS-003 redireciona uma rota protegida para o login sem sessão', async () => {
-    await harness.navigateByUrl('/contas');
+  it.each([
+    [423, undefined, 'Não foi possível entrar. Tente novamente.'],
+    [429, '60', 'Muitas tentativas. Aguarde 60 s e tente novamente.'],
+  ])('TS-008 exibe a mensagem da T01 para HTTP %i', (status, retryAfter, mensagem) => {
+    enviar().flush(
+      { detail: 'Detalhe interno' },
+      { status, statusText: 'Erro', headers: retryAfter ? { 'Retry-After': retryAfter } : {} },
+    );
+    harness.detectChanges();
+    expect(elemento('erro-login').textContent?.trim()).toBe(mensagem);
+    expect(elemento<HTMLButtonElement>('btn-entrar').disabled).toBe(false);
+    http.expectNone(`${api}/auth/refresh`);
+  });
+
+  it('TS-006 aguarda a restauração em uma rota protegida e usa o token recebido', async () => {
+    const { navegacao, refresh } = await navegarAteRefresh('/contas');
     expect(TestBed.inject(Router).url).toBe('/login');
+    expect(refresh.request.withCredentials).toBe(true);
+    expect(refresh.request.body).toBeNull();
+    expect(refresh.request.headers.has('Authorization')).toBe(false);
+    refresh.flush({ accessToken: 'access-restaurado', expiresIn: 900 });
+    await navegacao;
+    expect(TestBed.inject(Router).url).toBe('/contas');
+
+    TestBed.inject(HttpClient).get(`${api}/contas`).subscribe();
+    const contas = http.expectOne(`${api}/contas`);
+    expect(contas.request.headers.get('Authorization')).toBe('Bearer access-restaurado');
+    contas.flush([]);
+  });
+
+  async function navegarAteRefresh(url: string) {
+    const router = TestBed.inject(Router);
+    const guardaIniciada = aguardarGuarda(router, url);
+    const navegacao = router.navigateByUrl(url);
+    await guardaIniciada;
+    const refresh = http.expectOne({ method: 'POST', url: `${api}/auth/refresh` });
+    return { navegacao, refresh };
+  }
+
+  function aguardarGuarda(router: Router, url: string) {
+    return firstValueFrom(
+      router.events.pipe(
+        filter((evento) => evento instanceof GuardsCheckStart && evento.url === url),
+      ),
+    );
+  }
+
+  it('TS-006 compartilha a tentativa mesmo quando a primeira navegação é substituída', async () => {
+    const router = TestBed.inject(Router);
+    const { navegacao: primeira, refresh } = await navegarAteRefresh('/contas');
+    const guardaIniciada = aguardarGuarda(router, '/categorias');
+    const segunda = router.navigateByUrl('/categorias');
+    await guardaIniciada;
+    expect(await primeira).toBe(false);
+    http.expectNone(`${api}/auth/refresh`);
+    refresh.flush({ accessToken: 'access-restaurado' });
+    expect(await segunda).toBe(true);
+    expect(router.url).toBe('/categorias');
+  });
+
+  it('TS-003 / TS-007 redireciona ao login se o refresh da recarga for rejeitado', async () => {
+    const { navegacao, refresh } = await navegarAteRefresh('/contas');
+    refresh.flush(null, { status: 401, statusText: 'Unauthorized' });
+    await navegacao;
+    expect(TestBed.inject(Router).url).toBe('/login');
+    await harness.navigateByUrl('/categorias');
+    expect(TestBed.inject(Router).url).toBe('/login');
+    http.expectNone(`${api}/auth/refresh`);
   });
 
   it('TS-004 compartilha um refresh entre requisições concorrentes e repete com o novo token', async () => {
