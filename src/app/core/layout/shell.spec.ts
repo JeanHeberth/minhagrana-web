@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { BehaviorSubject } from 'rxjs';
@@ -12,6 +14,8 @@ describe('Shell', () => {
       imports: [Shell],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: BreakpointObserver, useValue: { observe: () => estado } },
       ],
     });
@@ -39,5 +43,30 @@ describe('Shell', () => {
       el.querySelectorAll('[data-testid^="nav-"]:not([data-testid="navegacao-inferior"])').length,
     ).toBe(5);
     expect(el.querySelector('[data-testid="btn-novo-lancamento"]')).not.toBeNull();
+  });
+
+  it('MG-47 mostra o nome do usuário no cabeçalho e o atualiza sem recarregar', async () => {
+    estado.next({ matches: false, breakpoints: {} });
+    const el = criar();
+    const http = TestBed.inject(HttpTestingController);
+    const usuario = {
+      id: '1',
+      nome: 'Pessoa Exemplo',
+      email: 'p@example.test',
+      criadoEm: '2027-01-02T12:00:00.000Z',
+    };
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/v1/usuarios/me')).flush(usuario);
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="cabecalho-nome"]')?.textContent).toContain(
+      'Pessoa Exemplo',
+    );
+    const { PerfilService } = await import('../../features/perfil/perfil-service');
+    TestBed.inject(PerfilService).atualizarNome('Outro Nome').subscribe();
+    http.expectOne((r) => r.method === 'PUT').flush({ ...usuario, nome: 'Outro Nome' });
+    TestBed.tick();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="cabecalho-nome"]')?.textContent,
+    ).toContain('Outro Nome');
   });
 });

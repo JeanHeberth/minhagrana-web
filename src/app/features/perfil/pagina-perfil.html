@@ -1,0 +1,174 @@
+<section class="perfil" data-testid="pagina-perfil">
+  <h1>Perfil</h1>
+
+  @if (perfil.carregando() && !perfil.usuario()) {
+    <p role="status" data-testid="perfil-carregando">Carregando seus dados…</p>
+  } @else if (perfil.erro() && !perfil.usuario()) {
+    <p class="erro" role="alert" data-testid="erro-perfil">Não foi possível carregar o perfil.</p>
+    <button
+      type="button"
+      matButton="filled"
+      data-testid="btn-tentar-novamente"
+      (click)="perfil.carregar()"
+    >
+      Tentar novamente
+    </button>
+  } @else if (perfil.usuario(); as usuario) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <h2>Dados pessoais</h2>
+        <form
+          [formGroup]="formNome"
+          (ngSubmit)="salvarNome()"
+          [attr.aria-busy]="salvandoNome()"
+          novalidate
+        >
+          <mat-form-field appearance="outline">
+            <mat-label>Nome</mat-label>
+            <input
+              matInput
+              formControlName="nome"
+              autocomplete="name"
+              maxlength="100"
+              data-testid="input-nome"
+              [readonly]="salvandoNome()"
+              required
+            />
+            <mat-error>
+              @if (formNome.controls.nome.hasError('required')) {
+                Informe o nome.
+              } @else {
+                O nome deve ter pelo menos 2 caracteres.
+              }
+            </mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>E-mail</mat-label>
+            <input
+              matInput
+              type="email"
+              [value]="usuario.email"
+              readonly
+              aria-describedby="dica-email"
+              data-testid="input-email"
+            />
+            <mat-hint id="dica-email">O e-mail não pode ser alterado.</mat-hint>
+          </mat-form-field>
+          @if (erroNome()) {
+            <p class="erro" role="alert" data-testid="erro-nome">{{ erroNome() }}</p>
+          }
+          @if (sucessoNome()) {
+            <p role="status" data-testid="sucesso-nome">Nome atualizado.</p>
+          }
+          <button
+            type="submit"
+            matButton="filled"
+            data-testid="btn-salvar-nome"
+            [disabled]="salvandoNome()"
+          >
+            {{ salvandoNome() ? 'Salvando…' : 'Salvar' }}
+          </button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <h2>Trocar senha</h2>
+        <p id="requisitos-senha">Use de 8 a 64 caracteres com pelo menos uma letra e um dígito.</p>
+        <form
+          [formGroup]="formSenha"
+          (ngSubmit)="trocarSenha()"
+          [attr.aria-busy]="trocandoSenha()"
+          novalidate
+        >
+          <mat-form-field appearance="outline">
+            <mat-label>Senha atual</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="senhaAtual"
+              autocomplete="current-password"
+              data-testid="input-senha-atual"
+              [readonly]="trocandoSenha()"
+              required
+            />
+            <mat-error>Informe a senha atual.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Nova senha</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="novaSenha"
+              autocomplete="new-password"
+              aria-describedby="requisitos-senha"
+              data-testid="input-nova-senha"
+              [readonly]="trocandoSenha()"
+              required
+            />
+            <mat-error>
+              @if (formSenha.controls.novaSenha.hasError('required')) {
+                Informe a nova senha.
+              } @else if (formSenha.controls.novaSenha.hasError('tamanho')) {
+                A senha deve ter de 8 a 64 caracteres.
+              } @else if (formSenha.controls.novaSenha.hasError('bytes')) {
+                Use uma senha mais curta. O limite é de 72 bytes.
+              } @else {
+                Inclua ao menos uma letra e um dígito.
+              }
+            </mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Confirmar nova senha</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="confirmarSenha"
+              autocomplete="new-password"
+              data-testid="input-confirmar-senha"
+              [errorStateMatcher]="estadoConfirmacao"
+              [readonly]="trocandoSenha()"
+              required
+            />
+            <mat-error>{{
+              formSenha.controls.confirmarSenha.hasError('required')
+                ? 'Confirme a nova senha.'
+                : 'As senhas não coincidem.'
+            }}</mat-error>
+          </mat-form-field>
+          @if (erroSenha()) {
+            <p class="erro" role="alert" data-testid="erro-senha">{{ erroSenha() }}</p>
+          }
+          @if (sucessoSenha()) {
+            <p role="status" data-testid="sucesso-senha">Senha alterada com sucesso.</p>
+          }
+          <button
+            type="submit"
+            matButton="filled"
+            data-testid="btn-trocar-senha"
+            [disabled]="trocandoSenha()"
+          >
+            {{ trocandoSenha() ? 'Salvando…' : 'Trocar senha' }}
+          </button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="zona-perigo" data-testid="zona-perigo">
+      <mat-card-content>
+        <h2>Zona de perigo</h2>
+        <p>Excluir a conta apaga todos os seus dados de forma definitiva.</p>
+        <button
+          type="button"
+          matButton="outlined"
+          class="perigo"
+          data-testid="btn-excluir-conta"
+          (click)="excluirConta()"
+        >
+          Excluir conta
+        </button>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>

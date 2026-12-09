@@ -22,19 +22,29 @@ export class PaginaLogin {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly info = this.router.currentNavigation()?.extras.info as
-    | { cadastroConcluido?: boolean; senhaRedefinida?: boolean; falhaAoRevogar?: boolean }
-    | undefined;
-  protected readonly avisoSucesso = this.info?.senhaRedefinida
-    ? {
-        id: 'aviso-redefinicao-sucesso',
-        mensagem: 'Senha redefinida com sucesso. Entre com sua nova senha.',
+    | {
+        cadastroConcluido?: boolean;
+        senhaRedefinida?: boolean;
+        falhaAoRevogar?: boolean;
+        contaExcluida?: boolean;
       }
-    : this.info?.cadastroConcluido
+    | undefined;
+  protected readonly avisoSucesso = this.info?.contaExcluida
+    ? {
+        id: 'aviso-conta-excluida',
+        mensagem: 'Conta excluída com sucesso. Seus dados foram removidos.',
+      }
+    : this.info?.senhaRedefinida
       ? {
-          id: 'aviso-cadastro-sucesso',
-          mensagem: 'Conta criada com sucesso. Faça login para continuar.',
+          id: 'aviso-redefinicao-sucesso',
+          mensagem: 'Senha redefinida com sucesso. Entre com sua nova senha.',
         }
-      : null;
+      : this.info?.cadastroConcluido
+        ? {
+            id: 'aviso-cadastro-sucesso',
+            mensagem: 'Conta criada com sucesso. Faça login para continuar.',
+          }
+        : null;
   protected readonly falhaAoRevogar = this.info?.falhaAoRevogar === true;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
