@@ -1,0 +1,104 @@
+<main data-testid="pagina-cadastro">
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <h1>Criar conta</h1>
+      <form [formGroup]="form" (ngSubmit)="enviar()" [attr.aria-busy]="enviando()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label>Nome</mat-label>
+          <input
+            matInput
+            formControlName="nome"
+            autocomplete="name"
+            data-testid="input-nome"
+            [readonly]="enviando()"
+            required
+          />
+          <mat-error data-testid="erro-nome">{{ mensagem('nome') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>E-mail</mat-label>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            data-testid="input-email"
+            [readonly]="enviando()"
+            required
+          />
+          <mat-error data-testid="erro-email">{{ mensagem('email') }}</mat-error>
+        </mat-form-field>
+
+        <p id="regras-senha" data-testid="regras-senha">
+          Use de 8 a 64 caracteres, com pelo menos uma letra de A a Z (maiúscula ou minúscula) e um
+          dígito.
+        </p>
+        <mat-form-field appearance="outline">
+          <mat-label>Senha</mat-label>
+          <input
+            matInput
+            [type]="senhaVisivel() ? 'text' : 'password'"
+            formControlName="senha"
+            autocomplete="new-password"
+            data-testid="input-senha"
+            aria-describedby="regras-senha"
+            [readonly]="enviando()"
+            required
+          />
+          <button
+            type="button"
+            matButton
+            matSuffix
+            data-testid="btn-alternar-senha"
+            [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'"
+            (click)="senhaVisivel.set(!senhaVisivel())"
+          >
+            {{ senhaVisivel() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+          <mat-error data-testid="erro-senha">{{ mensagem('senha') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Confirmar senha</mat-label>
+          <input
+            matInput
+            [type]="confirmacaoVisivel() ? 'text' : 'password'"
+            formControlName="confirmarSenha"
+            [errorStateMatcher]="estadoConfirmacao"
+            autocomplete="new-password"
+            data-testid="input-confirmar-senha"
+            [readonly]="enviando()"
+            required
+          />
+          <button
+            type="button"
+            matButton
+            matSuffix
+            data-testid="btn-alternar-confirmacao"
+            [attr.aria-label]="
+              confirmacaoVisivel() ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'
+            "
+            (click)="confirmacaoVisivel.set(!confirmacaoVisivel())"
+          >
+            {{ confirmacaoVisivel() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+          <mat-error data-testid="erro-confirmar-senha">{{ mensagem('confirmarSenha') }}</mat-error>
+        </mat-form-field>
+
+        @if (erroGeral()) {
+          <p class="erro" role="alert" data-testid="erro-cadastro">{{ erroGeral() }}</p>
+        }
+        <button
+          type="submit"
+          matButton="filled"
+          data-testid="btn-criar-conta"
+          [disabled]="form.invalid || enviando()"
+        >
+          {{ enviando() ? 'Criando conta…' : 'Criar conta' }}
+        </button>
+      </form>
+      <a matButton routerLink="/login" data-testid="link-login">Ir para o login</a>
+    </mat-card-content>
+  </mat-card>
+</main>
