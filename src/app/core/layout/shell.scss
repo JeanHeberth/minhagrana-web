@@ -1,0 +1,19 @@
+.desktop {
+  display: flex;
+  min-height: 100vh;
+}
+
+.conteudo {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 32px;
+
+  &.celular {
+    padding: 16px 16px 96px;
+  }
+}
+
+.acoes-sessao {
+  display: flex;
+  justify-content: flex-end;
+}
