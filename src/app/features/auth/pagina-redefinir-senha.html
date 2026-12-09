@@ -1,0 +1,75 @@
+<main data-testid="pagina-redefinir-senha">
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <p class="logo"><span aria-hidden="true">M</span> MinhaGrana</p>
+      <h1 tabindex="-1">Redefinir senha</h1>
+
+      @if (!token() || tokenRecusado() === token()) {
+        <p class="erro" role="alert" tabindex="-1" data-testid="aviso-link-invalido">
+          Link inválido ou expirado
+        </p>
+        <a matButton="filled" routerLink="/esqueci-senha" data-testid="link-pedir-novo">
+          Pedir novo link
+        </a>
+      } @else {
+        <p id="requisitos-senha">Use de 8 a 64 caracteres com pelo menos uma letra e um dígito.</p>
+        <form [formGroup]="form" (ngSubmit)="enviar()" [attr.aria-busy]="enviando()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Nova senha</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="novaSenha"
+              autocomplete="new-password"
+              aria-describedby="requisitos-senha"
+              data-testid="input-nova-senha"
+              [readonly]="enviando()"
+              required
+            />
+            <mat-error>
+              @if (form.controls.novaSenha.hasError('required')) {
+                Informe a nova senha.
+              } @else if (form.controls.novaSenha.hasError('tamanho')) {
+                A senha deve ter de 8 a 64 caracteres.
+              } @else if (form.controls.novaSenha.hasError('bytes')) {
+                Use uma senha mais curta. O limite é de 72 bytes.
+              } @else {
+                Inclua ao menos uma letra e um dígito.
+              }
+            </mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Confirmar nova senha</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="confirmarSenha"
+              autocomplete="new-password"
+              data-testid="input-confirmar-senha"
+              [errorStateMatcher]="estadoConfirmacao"
+              [readonly]="enviando()"
+              required
+            />
+            <mat-error>{{
+              form.controls.confirmarSenha.hasError('required')
+                ? 'Confirme a nova senha.'
+                : 'As senhas não coincidem.'
+            }}</mat-error>
+          </mat-form-field>
+
+          @if (erro()) {
+            <p class="erro" role="alert" data-testid="erro-redefinicao">{{ erro() }}</p>
+          }
+          <button
+            type="submit"
+            matButton="filled"
+            data-testid="btn-redefinir-senha"
+            [disabled]="enviando()"
+          >
+            {{ enviando() ? 'Salvando…' : 'Salvar nova senha' }}
+          </button>
+        </form>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>
