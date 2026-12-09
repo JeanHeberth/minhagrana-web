@@ -3,10 +3,8 @@
     <mat-card-content>
       <p class="logo"><span aria-hidden="true">M</span> MinhaGrana</p>
       <h1 tabindex="-1">Login</h1>
-      @if (cadastroConcluido) {
-        <p role="status" data-testid="aviso-cadastro-sucesso">
-          Conta criada com sucesso. Faça login para continuar.
-        </p>
+      @if (avisoSucesso; as aviso) {
+        <p role="status" tabindex="-1" [attr.data-testid]="aviso.id">{{ aviso.mensagem }}</p>
       }
       @if (falhaAoRevogar) {
         <p class="erro" role="alert">

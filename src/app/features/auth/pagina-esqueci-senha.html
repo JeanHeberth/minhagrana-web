@@ -1,0 +1,49 @@
+<main data-testid="pagina-esqueci-senha">
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <p class="logo"><span aria-hidden="true">M</span> MinhaGrana</p>
+      <h1 tabindex="-1">Esqueci a senha</h1>
+      <p>Informe o e-mail da sua conta para solicitar um link de recuperação.</p>
+
+      <form [formGroup]="form" (ngSubmit)="enviar()" [attr.aria-busy]="enviando()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label>E-mail</mat-label>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            data-testid="input-email"
+            [readonly]="enviando()"
+            required
+          />
+          <mat-error>{{
+            form.controls.email.hasError('required')
+              ? 'Informe o e-mail.'
+              : 'Informe um e-mail válido de até 254 caracteres.'
+          }}</mat-error>
+        </mat-form-field>
+
+        <button
+          type="submit"
+          matButton="filled"
+          data-testid="btn-enviar-link"
+          [disabled]="enviando()"
+        >
+          {{ enviando() ? 'Enviando…' : 'Enviar link' }}
+        </button>
+      </form>
+      @if (linkSolicitado()) {
+        <p role="status" data-testid="aviso-link-enviado">
+          Se o e-mail existir, enviaremos um link.
+        </p>
+      }
+      @if (falha()) {
+        <p class="erro" role="alert" data-testid="erro-recuperacao">
+          Não foi possível solicitar o link. Tente novamente.
+        </p>
+      }
+      <a matButton routerLink="/login" data-testid="link-voltar-login">Voltar ao login</a>
+    </mat-card-content>
+  </mat-card>
+</main>
