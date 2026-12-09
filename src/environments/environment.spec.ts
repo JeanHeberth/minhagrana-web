@@ -5,3 +5,5 @@ describe('environment', () => {
     expect(environment.apiUrl).toBeTruthy();
   });
 });
+
+const variavelSemUso = true;
