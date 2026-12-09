@@ -6,7 +6,6 @@ import { filter, firstValueFrom } from 'rxjs';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { appConfig } from '../../app.config';
-import { authGuard } from './auth-guard';
 
 describe('MG-39 / MG-40', () => {
   const api = environment.apiUrl;

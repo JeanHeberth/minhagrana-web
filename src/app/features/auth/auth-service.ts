@@ -23,7 +23,8 @@ const opcoes = { withCredentials: true };
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly estado = signal<SessaoAtiva | null>(null);
+  // undefined representa uma recarga que ainda pode recuperar a sessão pelo cookie.
+  private readonly estado = signal<SessaoAtiva | null | undefined>(undefined);
   private renovacao?: Observable<SessaoAtiva>;
   readonly sessao = this.estado.asReadonly();
 
@@ -34,15 +35,31 @@ export class AuthService {
     );
   }
 
+  restaurar(): Observable<SessaoAtiva | null> {
+    const atual = this.sessao();
+    if (atual !== undefined) return of(atual);
+
+    return this.rotacionarToken(atual).pipe(catchError(() => of(null)));
+  }
+
   renovar(sessaoEnviada: SessaoAtiva): Observable<SessaoAtiva | null> {
     const atual = this.sessao();
     if (atual?.id !== sessaoEnviada.id) return of(null);
     if (atual !== sessaoEnviada) return of(atual);
 
+    return this.rotacionarToken(atual);
+  }
+
+  private rotacionarToken(atual: SessaoAtiva | undefined): Observable<SessaoAtiva> {
     this.renovacao ??= this.http.post<RespostaSessao>(`${authUrl}/refresh`, null, opcoes).pipe(
-      map(({ accessToken }) => ({ id: atual.id, accessToken })),
-      tap((sessao) => {
-        if (this.sessao() === atual) this.estado.set(sessao);
+      map(({ accessToken }) => ({ id: atual?.id ?? Symbol(), accessToken })),
+      tap({
+        next: (sessao) => {
+          if (this.sessao() === atual) this.estado.set(sessao);
+        },
+        error: () => {
+          if (atual === undefined && this.sessao() === undefined) this.estado.set(null);
+        },
       }),
       finalize(() => (this.renovacao = undefined)),
       shareReplay({ bufferSize: 1, refCount: false }),
