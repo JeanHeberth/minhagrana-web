@@ -6,9 +6,10 @@ import { filter, firstValueFrom } from 'rxjs';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { appConfig } from '../../app.config';
+import { AuthService } from './auth-service';
 
 describe('MG-39 / MG-40', () => {
-  const api = environment.apiUrl;
+  const api = `${environment.apiUrl}/v1`;
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
 
@@ -20,7 +21,13 @@ describe('MG-39 / MG-40', () => {
     harness = await RouterTestingHarness.create('/login');
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    try {
+      http.verify();
+    } finally {
+      TestBed.resetTestingModule();
+    }
+  });
 
   function elemento<T extends HTMLElement>(id: string): T {
     return harness.routeNativeElement!.querySelector<T>(`[data-testid="${id}"]`)!;
@@ -152,6 +159,7 @@ describe('MG-39 / MG-40', () => {
     const refresh = http.expectOne({ method: 'POST', url: `${api}/auth/refresh` });
     expect(refresh.request.withCredentials).toBe(true);
     expect(refresh.request.body).toBeNull();
+    expect(refresh.request.headers.has('Authorization')).toBe(false);
     refresh.flush({ accessToken: 'access-renovado', expiresIn: 900 });
     for (const caminho of ['/contas', '/categorias']) {
       const repeticao = http.expectOne(api + caminho);
@@ -185,7 +193,11 @@ describe('MG-39 / MG-40', () => {
   it('restringe o Bearer à API protegida', async () => {
     await entrar();
     const client = TestBed.inject(HttpClient);
-    for (const url of ['https://outro.example.invalid/api/contas', `${api}/auth/cadastro`]) {
+    for (const url of [
+      'https://outro.example.invalid/api/v1/contas',
+      `${environment.apiUrl}/contas`,
+      `${api}/auth/cadastro`,
+    ]) {
       client.get(url).subscribe();
       const requisicao = http.expectOne(url);
       expect(requisicao.request.headers.has('Authorization')).toBe(false);
@@ -209,6 +221,13 @@ describe('MG-39 / MG-40', () => {
     harness.detectChanges();
     expect(senha.type).toBe('text');
     expect(alternar.getAttribute('aria-label')).toBe('Ocultar senha');
+  });
+
+  it('MG-108 envia o logout à API versionada mesmo sem token em memória', () => {
+    TestBed.inject(AuthService).sair().subscribe();
+    const logout = http.expectOne({ method: 'POST', url: `${api}/auth/logout` });
+    expect(logout.request.withCredentials).toBe(true);
+    logout.flush(null, { status: 204, statusText: 'No Content' });
   });
 
   it('TS-005 revoga a sessão e barra o retorno a uma rota protegida', async () => {
