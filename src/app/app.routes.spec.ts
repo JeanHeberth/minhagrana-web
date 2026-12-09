@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -28,7 +29,12 @@ describe('rotas', () => {
 
   it.each(casos)('carrega %s', async (url, testId) => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), sessaoAtiva],
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        sessaoAtiva,
+      ],
     });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url);

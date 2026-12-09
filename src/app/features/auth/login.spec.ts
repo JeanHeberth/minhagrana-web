@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { appConfig } from '../../app.config';
 import { AuthService } from './auth-service';
+import { descartarCabecalho } from '../../testing/descartar-cabecalho';
 
 describe('MG-39 / MG-40', () => {
   const api = `${environment.apiUrl}/v1`;
@@ -23,6 +24,7 @@ describe('MG-39 / MG-40', () => {
 
   afterEach(() => {
     try {
+      descartarCabecalho(http);
       http.verify();
     } finally {
       TestBed.resetTestingModule();
