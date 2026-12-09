@@ -1,1 +1,40 @@
-/* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
+@use './styles_theme-colors' as tema;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: tema.$primary-palette,
+        tertiary: tema.$tertiary-palette,
+      ),
+      typography: Inter,
+      density: 0,
+    )
+  );
+
+  // Guia visual do projeto: primária #12805C, fundo #F5F8F6, cards com raio de 12 px.
+  --mat-sys-primary: #12805c;
+  --mat-sys-background: #f5f8f6;
+  --mat-sys-surface: #f5f8f6;
+  --mat-sys-corner-medium: 12px;
+}
+
+body {
+  margin: 0;
+  background: #f5f8f6;
+  font-family: Inter, sans-serif;
+  font-weight: 400;
+  color: #1c2b24;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+
+// Valores monetários com números tabulares.
+.valor {
+  font-variant-numeric: tabular-nums;
+}
