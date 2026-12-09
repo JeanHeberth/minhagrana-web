@@ -94,6 +94,57 @@ describe('MG-39 / MG-40', () => {
     }
   });
 
+  it.each(['refresh', 'repetição'])(
+    'TS-004 encerra a sessão quando %s recebe 401',
+    async (etapa) => {
+      await entrar();
+      const client = TestBed.inject(HttpClient);
+      client.get(`${api}/contas`).subscribe({ error: (erro) => expect(erro.status).toBe(401) });
+      http.expectOne(`${api}/contas`).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+      const refresh = http.expectOne(`${api}/auth/refresh`);
+      if (etapa === 'refresh') {
+        refresh.flush(null, { status: 401, statusText: 'Unauthorized' });
+      } else {
+        refresh.flush({ accessToken: 'access-renovado' });
+        http.expectOne(`${api}/contas`).flush(null, { status: 401, statusText: 'Unauthorized' });
+      }
+
+      http.expectNone(`${api}/auth/refresh`);
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/login');
+    },
+  );
+
+  it('restringe o Bearer à API protegida', async () => {
+    await entrar();
+    const client = TestBed.inject(HttpClient);
+    for (const url of ['https://outro.example.invalid/api/contas', `${api}/auth/cadastro`]) {
+      client.get(url).subscribe();
+      const requisicao = http.expectOne(url);
+      expect(requisicao.request.headers.has('Authorization')).toBe(false);
+      requisicao.flush(null);
+    }
+  });
+
+  it('valida campos obrigatórios e alterna a visibilidade da senha', () => {
+    elemento<HTMLButtonElement>('btn-entrar').click();
+    harness.detectChanges();
+    const email = elemento<HTMLInputElement>('input-email');
+    expect(email).toBe(document.activeElement);
+    expect(harness.routeNativeElement?.textContent).toContain('Informe o e-mail.');
+    http.expectNone(`${api}/auth/login`);
+
+    const senha = elemento<HTMLInputElement>('input-senha');
+    const alternar = elemento<HTMLButtonElement>('btn-alternar-senha');
+    expect(senha.type).toBe('password');
+    expect(alternar.getAttribute('aria-label')).toBe('Mostrar senha');
+    alternar.click();
+    harness.detectChanges();
+    expect(senha.type).toBe('text');
+    expect(alternar.getAttribute('aria-label')).toBe('Ocultar senha');
+  });
+
   it('TS-005 revoga a sessão e barra o retorno a uma rota protegida', async () => {
     await entrar();
     elemento<HTMLButtonElement>('btn-sair').click();

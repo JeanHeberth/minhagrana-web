@@ -1,14 +1,15 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './features/auth/auth-guard';
 import { Shell } from './core/layout/shell';
 import { ROTAS as ROTAS_AUTH } from './features/auth/auth.routes';
 
 export const routes: Routes = [
-  // Telas públicas (sem menu); o guard de autenticação entra no card de auth.
   // Rotas com caminho próprio (login etc.), sem path vazio, para não capturar '/'.
   ...ROTAS_AUTH,
   {
     path: '',
     component: Shell,
+    canActivateChild: [authGuard],
     children: [
       {
         path: '',
