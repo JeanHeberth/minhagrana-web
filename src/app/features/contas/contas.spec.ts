@@ -133,7 +133,7 @@ describe('MG-51 / T09 Contas', () => {
     expect(nb(q('saldo-total')?.textContent)).toContain('R$ 1.550,00');
   });
 
-  it('mostra o estado vazio com a ação de criar a primeira conta', async () => {
+  it('TS-008 mostra o estado vazio com a ação de criar a primeira conta', async () => {
     await carregar([]);
     expect(q('contas-vazio')).not.toBeNull();
     expect(q('btn-nova-conta-vazio')).not.toBeNull();
@@ -149,7 +149,7 @@ describe('MG-51 / T09 Contas', () => {
     expect(q(`cartao-conta-${corrente.id}`)).not.toBeNull();
   });
 
-  it('filtro "mostrar arquivadas" consulta com incluirArquivadas=true e exclui arquivadas do total', async () => {
+  it('TS-005 filtro "mostrar arquivadas" consulta com incluirArquivadas=true e exclui arquivadas do total', async () => {
     await carregar();
     alternarFiltro();
     listar('true').flush([corrente, carteira, antiga]);
@@ -199,7 +199,7 @@ describe('MG-51 / T09 Contas', () => {
     expect(el.textContent).toContain('Informe o saldo inicial.');
   });
 
-  it('nome duplicado (409) mostra o erro e mantém o formulário', async () => {
+  it('TS-007 nome duplicado (409) na criação mostra o erro junto ao campo nome', async () => {
     await carregar([]);
     clicar('btn-nova-conta-vazio');
     digitar('input-nome-conta', 'Repetida');
@@ -209,7 +209,7 @@ describe('MG-51 / T09 Contas', () => {
       .expectOne({ url: base, method: 'POST' })
       .flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
     await atualizar();
-    expect(q('erro-form-conta')?.textContent).toContain('Já existe uma conta com este nome.');
+    expect(q('erro-nome-conta')?.textContent).toContain('Já existe uma conta com este nome.');
     expect(q('form-conta')).not.toBeNull();
   });
 
@@ -272,7 +272,7 @@ describe('MG-51 / T09 Contas', () => {
     return dialogo;
   }
 
-  it('cancelar a confirmação de exclusão não chama a API', async () => {
+  it('TS-006 cancelar a confirmação de exclusão não chama a API', async () => {
     await carregar();
     const d = await pedirExclusao(carteira.id);
     clicar('btn-cancelar-exclusao-conta', d);
@@ -282,7 +282,7 @@ describe('MG-51 / T09 Contas', () => {
     http.expectNone({ method: 'DELETE' });
   });
 
-  it('exclui conta sem lançamentos (204) e atualiza a lista', async () => {
+  it('TS-006 exclui conta sem lançamentos (204) após confirmar e atualiza a lista', async () => {
     await carregar();
     const d = await pedirExclusao(carteira.id);
     clicar('btn-confirmar-exclusao-conta', d);
@@ -314,5 +314,40 @@ describe('MG-51 / T09 Contas', () => {
     await atualizar();
     expect(q('aviso-conflito-exclusao')).toBeNull();
     expect(q(`cartao-conta-${corrente.id}`)).toBeNull();
+  });
+
+  it('TS-007 nome duplicado (409) na edição mostra o erro junto ao campo nome e limpa ao digitar', async () => {
+    await carregar();
+    clicar(`btn-editar-${carteira.id}`);
+    digitar('input-nome-conta', corrente.nome);
+    clicar('btn-salvar-conta');
+    http
+      .expectOne({ url: `${base}/${carteira.id}`, method: 'PUT' })
+      .flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+    await atualizar();
+    expect(q('erro-nome-conta')?.textContent).toContain('Já existe uma conta com este nome.');
+    expect(q('form-conta')).not.toBeNull();
+    digitar('input-nome-conta', 'Outro Nome');
+    expect(q('erro-nome-conta')).toBeNull();
+  });
+
+  it('TS-006 arquivar e desarquivar não abrem diálogo de confirmação', async () => {
+    await carregar();
+    clicar(`btn-arquivar-${corrente.id}`);
+    expect(document.querySelector('[data-testid="dialogo-confirmar-exclusao"]')).toBeNull();
+    http
+      .expectOne({ url: `${base}/${corrente.id}/arquivar`, method: 'PATCH' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    listar().flush([carteira]);
+    await atualizar();
+  });
+
+  it('TS-005 saldo total ignora arquivadas sem e com o filtro e iguala a soma dos saldoAtual', async () => {
+    await carregar([corrente, carteira]);
+    expect(nb(q('saldo-total')?.textContent)).toContain('R$ 1.550,00');
+    alternarFiltro();
+    listar('true').flush([corrente, carteira, antiga]);
+    await atualizar();
+    expect(nb(q('saldo-total')?.textContent)).toContain('R$ 1.550,00');
   });
 });
