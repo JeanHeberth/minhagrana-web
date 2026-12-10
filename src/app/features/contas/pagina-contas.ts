@@ -1,5 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +18,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { Observable, finalize } from 'rxjs';
 import { DialogoConfirmarExclusao } from './dialogo-confirmar-exclusao';
 import { Conta, ContaRequest, ContasService, TIPOS_CONTA, TipoConta } from './contas-service';
@@ -24,6 +35,7 @@ const COR_PADRAO = '#12805c';
     MatCheckboxModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
   ],
   templateUrl: './pagina-contas.html',
   styleUrl: './pagina-contas.scss',
@@ -33,6 +45,9 @@ export class PaginaContas {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly injector = inject(Injector);
+  private readonly nomeConta = viewChild<ElementRef<HTMLInputElement>>('nomeConta');
+  private origemEdicao: MatMenuTrigger | null = null;
 
   protected readonly tipos = TIPOS_CONTA;
   protected readonly formatar = formatarMoeda;
@@ -101,13 +116,15 @@ export class PaginaContas {
   }
 
   protected abrirNova(): void {
+    this.origemEdicao = null;
     this.editando.set(null);
     this.erroForm.set('');
     this.form.reset({ nome: '', tipo: 'CORRENTE', saldoInicial: '', cor: COR_PADRAO });
     this.formAberto.set(true);
   }
 
-  protected abrirEdicao(conta: Conta): void {
+  protected abrirEdicao(conta: Conta, origem: MatMenuTrigger): void {
+    this.origemEdicao = origem;
     this.editando.set(conta);
     this.erroForm.set('');
     this.form.reset({
@@ -117,11 +134,14 @@ export class PaginaContas {
       cor: conta.cor?.toLowerCase() ?? COR_PADRAO,
     });
     this.formAberto.set(true);
+    afterNextRender(() => this.nomeConta()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected fecharForm(): void {
     this.formAberto.set(false);
     this.editando.set(null);
+    this.origemEdicao?.focus();
+    this.origemEdicao = null;
   }
 
   protected mascarar(evento: Event): void {
@@ -195,15 +215,16 @@ export class PaginaContas {
     this.arquivar(conta);
   }
 
-  protected pedirExclusao(conta: Conta): void {
+  protected pedirExclusao(conta: Conta, origem: MatMenuTrigger): void {
     this.dialog
       .open<DialogoConfirmarExclusao, { nome: string }, boolean>(DialogoConfirmarExclusao, {
         data: { nome: conta.nome },
-        restoreFocus: true,
+        restoreFocus: false,
       })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmada) => {
+        origem.focus();
         if (confirmada) this.excluir(conta);
       });
   }
