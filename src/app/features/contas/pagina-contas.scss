@@ -1,3 +1,7 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+@use '../../../styles_theme-colors' as tema;
+
 .contas {
   display: grid;
   gap: 1rem;
@@ -33,14 +37,47 @@ p {
   color: var(--mat-sys-on-surface-variant);
 }
 
-.total mat-card-content {
-  display: grid;
-  gap: 0.25rem;
-  padding: 1rem 1.5rem;
+.total {
+  @include mat.card-overrides(
+    (
+      filled-container-color: map.get(tema.$primary-palette, 20),
+    )
+  );
+  color: var(--mat-sys-on-primary);
 
-  strong {
-    font: var(--mat-sys-headline-small);
+  mat-card-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding: 1rem 1.25rem;
   }
+
+  .rotulo {
+    color: inherit;
+  }
+
+  .saldo {
+    font: var(--mat-sys-headline-small);
+    font-weight: 700;
+  }
+
+  .saldo-negativo {
+    color: var(--mat-sys-error-container);
+  }
+
+  mat-checkbox {
+    border-radius: var(--mat-sys-corner-full);
+    padding-inline-end: 0.75rem;
+    background: var(--mat-sys-surface-container-lowest);
+  }
+}
+
+.resumo-saldo {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.25rem;
 }
 
 .lista {
@@ -50,22 +87,34 @@ p {
   margin: 0;
   padding: 0;
   list-style: none;
+
+  li {
+    display: grid;
+  }
 }
 
-.lista mat-card-content {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-}
-
-.arquivada {
-  opacity: 0.75;
+.cartao-conta {
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--mat-sys-surface-container-lowest),
+    )
+  );
+  mat-card-content {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+  }
 }
 
 .cabecalho {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.menu-conta {
+  flex: none;
+  margin-inline-start: auto;
 }
 
 .icone {
@@ -75,7 +124,8 @@ p {
   inline-size: 2.5rem;
   block-size: 2.5rem;
   border-radius: 50%;
-  color: #fff;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
 }
 
 .selo {
@@ -87,21 +137,21 @@ p {
 }
 
 .saldo {
-  font: var(--mat-sys-headline-small);
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.saldo-negativo,
+.perigo,
+.erro {
+  color: var(--mat-sys-error);
 }
 
 .acoes {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
-}
-
-.perigo {
-  --mat-button-text-label-text-color: var(--mat-sys-error);
-}
-
-.erro {
-  color: var(--mat-sys-error);
 }
 
 .aviso {

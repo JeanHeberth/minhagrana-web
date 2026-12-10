@@ -1,3 +1,5 @@
+import { DOWN_ARROW, ESCAPE } from '@angular/cdk/keycodes';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -49,6 +51,7 @@ describe('MG-51 / T09 Contas', () => {
   let http: HttpTestingController;
   let fixture: ReturnType<typeof TestBed.createComponent<PaginaContas>>;
   let el: HTMLElement;
+  let overlay: HTMLElement;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -57,6 +60,7 @@ describe('MG-51 / T09 Contas', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PaginaContas);
     el = fixture.nativeElement;
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
     fixture.detectChanges();
   });
 
@@ -74,10 +78,7 @@ describe('MG-51 / T09 Contas', () => {
   }
 
   function listar(incluir = 'false'): TestRequest {
-    const req = http.expectOne(
-      (r) => r.method === 'GET' && r.url === base && r.params.get('incluirArquivadas') === incluir,
-    );
-    return req;
+    return http.expectOne({ method: 'GET', url: `${base}?incluirArquivadas=${incluir}` });
   }
 
   async function carregar(contas: unknown[] = [corrente, carteira]) {
@@ -114,6 +115,19 @@ describe('MG-51 / T09 Contas', () => {
     fixture.detectChanges();
   }
 
+  async function abrirMenu(id: string) {
+    clicar(`btn-menu-conta-${id}`);
+    await atualizar();
+    const menu = overlay.querySelector<HTMLElement>('[role="menu"]');
+    expect(menu?.getAttribute('role')).toBe('menu');
+    return menu!;
+  }
+
+  async function acionarMenu(id: string, acao: string) {
+    clicar(`btn-${acao}-${id}`, await abrirMenu(id));
+    await atualizar();
+  }
+
   async function esperarRequisicao(url: string, method: string) {
     let req!: TestRequest;
     await vi.waitFor(() => {
@@ -139,6 +153,56 @@ describe('MG-51 / T09 Contas', () => {
     expect(q('btn-nova-conta-vazio')).not.toBeNull();
   });
 
+  it('MG-125 agrupa o filtro com o total e identifica os saldos de cada conta', async () => {
+    await carregar([corrente, { ...carteira, saldoAtual: -1600 }]);
+    const resumo = q('resumo-contas');
+    expect(resumo?.textContent ?? '').toContain('Saldo total das contas');
+    expect(resumo?.contains(q('filtro-arquivadas'))).toBe(true);
+    expect(q('saldo-total', resumo!)?.classList.contains('saldo-negativo')).toBe(true);
+
+    const cartao = q(`cartao-conta-${carteira.id}`);
+    expect(cartao?.textContent).toContain('Saldo atual');
+    const saldo = q(`saldo-conta-${carteira.id}`);
+    expect(saldo?.tagName).toBe('STRONG');
+    expect(saldo?.classList.contains('saldo-negativo')).toBe(true);
+    expect(q(`saldo-conta-${corrente.id}`)?.classList.contains('saldo-negativo')).toBe(false);
+  });
+
+  it('MG-125 mostra as ações em um menu identificado pelo nome da conta', async () => {
+    await carregar();
+    const gatilho = q(`btn-menu-conta-${corrente.id}`);
+    expect(gatilho?.getAttribute('aria-label')).toBe(`Ações de ${corrente.nome}`);
+    expect(gatilho?.getAttribute('aria-haspopup')).toBe('menu');
+    expect(gatilho?.getAttribute('aria-expanded')).toBe('false');
+    expect(q(`btn-editar-${corrente.id}`)).toBeNull();
+    const menu = await abrirMenu(corrente.id);
+    expect(menu.getAttribute('aria-label')).toBe(`Ações de ${corrente.nome}`);
+    expect(gatilho?.getAttribute('aria-expanded')).toBe('true');
+    expect(gatilho?.getAttribute('aria-controls')).toBe(menu.id);
+    expect(
+      Array.from(menu.querySelectorAll('[role="menuitem"]'), (item) => item.textContent?.trim()),
+    ).toEqual(['Editar', 'Arquivar', 'Excluir']);
+  });
+
+  it('MG-125 move o foco entre ações e volta ao gatilho com Escape', async () => {
+    await carregar();
+    const menu = await abrirMenu(corrente.id);
+    expect(document.activeElement).toBe(q(`btn-editar-${corrente.id}`, menu));
+
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: DOWN_ARROW, bubbles: true }),
+    );
+    expect(document.activeElement).toBe(q(`btn-arquivar-${corrente.id}`, menu));
+
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: ESCAPE, bubbles: true }),
+    );
+    await atualizar();
+    const gatilho = q(`btn-menu-conta-${corrente.id}`);
+    expect(gatilho?.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(gatilho);
+  });
+
   it('mostra erro de consulta com nova tentativa', async () => {
     listar().flush({}, { status: 500, statusText: 'Server Error' });
     await atualizar();
@@ -155,8 +219,9 @@ describe('MG-51 / T09 Contas', () => {
     listar('true').flush([corrente, carteira, antiga]);
     await atualizar();
     expect(q(`cartao-conta-${antiga.id}`)?.textContent).toContain('Arquivada');
-    expect(q(`btn-desarquivar-${antiga.id}`)).not.toBeNull();
-    expect(q(`btn-arquivar-${antiga.id}`)).toBeNull();
+    const menu = await abrirMenu(antiga.id);
+    expect(q(`btn-desarquivar-${antiga.id}`, menu)).not.toBeNull();
+    expect(q(`btn-arquivar-${antiga.id}`, menu)).toBeNull();
     expect(nb(q('saldo-total')?.textContent)).toContain('R$ 1.550,00');
   });
 
@@ -211,7 +276,7 @@ describe('MG-51 / T09 Contas', () => {
   ])('MG-124 mantém o sinal digitado na $fluxo', async ({ metodo, url, teclas, valor }) => {
     await carregar();
     if (metodo === 'PUT') {
-      clicar(`btn-editar-${corrente.id}`);
+      await acionarMenu(corrente.id, 'editar');
     } else {
       clicar('btn-nova-conta');
       digitar('input-nome-conta', 'Cartão QA');
@@ -273,7 +338,8 @@ describe('MG-51 / T09 Contas', () => {
 
   it('TS-002 edita a conta preenchendo o formulário e atualiza os dados', async () => {
     await carregar();
-    clicar(`btn-editar-${corrente.id}`);
+    await acionarMenu(corrente.id, 'editar');
+    expect(document.activeElement).toBe(q('input-nome-conta'));
     expect(q<HTMLInputElement>('input-nome-conta')?.value).toBe(corrente.nome);
     expect(nb(q<HTMLInputElement>('input-saldo-inicial')?.value)).toBe('R$ 1.000,00');
     digitar('input-nome-conta', 'Corrente Renomeada');
@@ -288,6 +354,7 @@ describe('MG-51 / T09 Contas', () => {
     listar().flush([{ ...corrente, nome: 'Corrente Renomeada' }, carteira]);
     await atualizar();
     expect(q(`cartao-conta-${corrente.id}`)?.textContent).toContain('Corrente Renomeada');
+    expect(document.activeElement).toBe(q(`btn-menu-conta-${corrente.id}`));
   });
 
   it('cancelar o formulário não chama a API', async () => {
@@ -300,7 +367,7 @@ describe('MG-51 / T09 Contas', () => {
 
   it('TS-003 arquiva a conta, que some da lista, e desarquiva pelo filtro', async () => {
     await carregar();
-    clicar(`btn-arquivar-${carteira.id}`);
+    await acionarMenu(carteira.id, 'arquivar');
     http
       .expectOne({ url: `${base}/${carteira.id}/arquivar`, method: 'PATCH' })
       .flush(null, { status: 204, statusText: 'No Content' });
@@ -311,17 +378,17 @@ describe('MG-51 / T09 Contas', () => {
     alternarFiltro();
     listar('true').flush([corrente, { ...carteira, arquivada: true }]);
     await atualizar();
-    clicar(`btn-desarquivar-${carteira.id}`);
+    await acionarMenu(carteira.id, 'desarquivar');
     http
       .expectOne({ url: `${base}/${carteira.id}/desarquivar`, method: 'PATCH' })
       .flush(null, { status: 204, statusText: 'No Content' });
     listar('true').flush([corrente, carteira]);
     await atualizar();
-    expect(q(`btn-arquivar-${carteira.id}`)).not.toBeNull();
+    expect(q(`btn-arquivar-${carteira.id}`, await abrirMenu(carteira.id))).not.toBeNull();
   });
 
   async function pedirExclusao(id: string) {
-    clicar(`btn-excluir-${id}`);
+    await acionarMenu(id, 'excluir');
     await atualizar();
     const dialogo = document.querySelector<HTMLElement>(
       '[data-testid="dialogo-confirmar-exclusao"]',
@@ -337,6 +404,7 @@ describe('MG-51 / T09 Contas', () => {
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="dialogo-confirmar-exclusao"]')).toBeNull(),
     );
+    expect(document.activeElement).toBe(q(`btn-menu-conta-${carteira.id}`));
     http.expectNone({ method: 'DELETE' });
   });
 
@@ -376,7 +444,7 @@ describe('MG-51 / T09 Contas', () => {
 
   it('TS-007 nome duplicado (409) na edição mostra o erro junto ao campo nome e limpa ao digitar', async () => {
     await carregar();
-    clicar(`btn-editar-${carteira.id}`);
+    await acionarMenu(carteira.id, 'editar');
     digitar('input-nome-conta', corrente.nome);
     clicar('btn-salvar-conta');
     http
@@ -391,7 +459,7 @@ describe('MG-51 / T09 Contas', () => {
 
   it('TS-006 arquivar e desarquivar não abrem diálogo de confirmação', async () => {
     await carregar();
-    clicar(`btn-arquivar-${corrente.id}`);
+    await acionarMenu(corrente.id, 'arquivar');
     expect(document.querySelector('[data-testid="dialogo-confirmar-exclusao"]')).toBeNull();
     http
       .expectOne({ url: `${base}/${corrente.id}/arquivar`, method: 'PATCH' })
