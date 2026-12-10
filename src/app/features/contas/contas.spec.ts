@@ -225,6 +225,17 @@ describe('MG-51 / T09 Contas', () => {
     expect(nb(q('saldo-total')?.textContent)).toContain('R$ 1.550,00');
   });
 
+  it('MG-129 move o foco de Nova conta para o campo Nome após abrir o formulário', async () => {
+    await carregar();
+    q('btn-nova-conta')!.focus();
+    clicar('btn-nova-conta');
+    await atualizar();
+
+    const nome = q('input-nome-conta');
+    expect(nome).not.toBeNull();
+    expect(document.activeElement).toBe(nome);
+  });
+
   it('TS-001 cria a conta com o saldo inicial mascarado e mostra o cartão com o saldo', async () => {
     await carregar([]);
     clicar('btn-nova-conta-vazio');
