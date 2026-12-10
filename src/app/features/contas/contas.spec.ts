@@ -43,7 +43,7 @@ const antiga = {
   arquivada: true,
 };
 
-const nb = (texto: string | null | undefined) => (texto ?? '').replace(/ /g, ' ');
+const nb = (texto: string | null | undefined) => (texto ?? '').replace(/\u00a0/g, ' ');
 
 describe('MG-51 / T09 Contas', () => {
   let http: HttpTestingController;
@@ -109,6 +109,19 @@ describe('MG-51 / T09 Contas', () => {
     fixture.detectChanges();
   }
 
+  function alternarFiltro() {
+    q<HTMLInputElement>('filtro-arquivadas')?.querySelector('input')?.click();
+    fixture.detectChanges();
+  }
+
+  async function esperarRequisicao(url: string, method: string) {
+    let req!: TestRequest;
+    await vi.waitFor(() => {
+      req = http.expectOne({ url, method });
+    });
+    return req;
+  }
+
   it('mostra carregando e depois os cartões com tipo, saldo atual e o saldo total', async () => {
     expect(q('contas-carregando')).not.toBeNull();
     await carregar();
@@ -138,7 +151,7 @@ describe('MG-51 / T09 Contas', () => {
 
   it('filtro "mostrar arquivadas" consulta com incluirArquivadas=true e exclui arquivadas do total', async () => {
     await carregar();
-    clicar('filtro-arquivadas');
+    alternarFiltro();
     listar('true').flush([corrente, carteira, antiga]);
     await atualizar();
     expect(q(`cartao-conta-${antiga.id}`)?.textContent).toContain('Arquivada');
@@ -237,7 +250,7 @@ describe('MG-51 / T09 Contas', () => {
     await atualizar();
     expect(q(`cartao-conta-${carteira.id}`)).toBeNull();
 
-    clicar('filtro-arquivadas');
+    alternarFiltro();
     listar('true').flush([corrente, { ...carteira, arquivada: true }]);
     await atualizar();
     clicar(`btn-desarquivar-${carteira.id}`);
@@ -273,9 +286,10 @@ describe('MG-51 / T09 Contas', () => {
     await carregar();
     const d = await pedirExclusao(carteira.id);
     clicar('btn-confirmar-exclusao-conta', d);
-    http
-      .expectOne({ url: `${base}/${carteira.id}`, method: 'DELETE' })
-      .flush(null, { status: 204, statusText: 'No Content' });
+    (await esperarRequisicao(`${base}/${carteira.id}`, 'DELETE')).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
     await vi.waitFor(() => listar());
   });
 
@@ -283,9 +297,10 @@ describe('MG-51 / T09 Contas', () => {
     await carregar();
     const d = await pedirExclusao(corrente.id);
     clicar('btn-confirmar-exclusao-conta', d);
-    http
-      .expectOne({ url: `${base}/${corrente.id}`, method: 'DELETE' })
-      .flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+    (await esperarRequisicao(`${base}/${corrente.id}`, 'DELETE')).flush(
+      { detail: 'x' },
+      { status: 409, statusText: 'Conflict' },
+    );
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(q('aviso-conflito-exclusao')).not.toBeNull();

@@ -1,6 +1,6 @@
 import { formatarMoeda, lerMoeda, mascararMoeda } from './moeda';
 
-const nb = (texto: string) => texto.replace(/ /g, ' ');
+const nb = (texto: string) => texto.replace(/\u00a0/g, ' ');
 
 describe('MG-51 moeda', () => {
   it('formata em reais com duas casas', () => {
