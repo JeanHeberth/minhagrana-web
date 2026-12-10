@@ -3,7 +3,7 @@ import { TipoConta } from '../support/api-qa';
 
 export interface DadosConta {
   nome: string;
-  /** Só os dígitos, em centavos, como o usuário digita na máscara (ex.: "150000" = R$ 1.500,00). */
+  /** Dígitos em centavos com sinal inicial opcional (ex.: "-25000" = -R$ 250,00). */
   saldoDigitado: string;
   tipo?: TipoConta;
   cor?: string;

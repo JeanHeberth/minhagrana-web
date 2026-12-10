@@ -7,8 +7,8 @@ export function formatarMoeda(valor: number): string {
 /** Máscara de digitação em centavos: só os dígitos contam; "-" no início indica saldo negativo. */
 export function mascararMoeda(texto: string): string {
   const digitos = texto.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-  if (!digitos) return '';
   const negativo = texto.trim().startsWith('-');
+  if (!digitos) return negativo ? '-' : '';
   const centavos = Number(digitos.slice(0, 15));
   return formatarMoeda((negativo ? -centavos : centavos) / 100);
 }
