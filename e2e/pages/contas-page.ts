@@ -11,6 +11,7 @@ export interface DadosConta {
 
 /** Tela T09 (/contas). */
 export class ContasPage {
+  readonly resumo: Locator;
   readonly saldoTotal: Locator;
   readonly filtroArquivadas: Locator;
   readonly form: Locator;
@@ -21,8 +22,9 @@ export class ContasPage {
   readonly estadoVazio: Locator;
 
   constructor(private readonly page: Page) {
+    this.resumo = page.getByTestId('resumo-contas');
     this.saldoTotal = page.getByTestId('saldo-total');
-    this.filtroArquivadas = page.getByTestId('filtro-arquivadas').getByRole('checkbox');
+    this.filtroArquivadas = this.resumo.getByRole('checkbox', { name: 'Mostrar arquivadas' });
     this.form = page.getByTestId('form-conta');
     this.inputNome = page.getByTestId('input-nome-conta');
     this.erroNome = page.getByTestId('erro-nome-conta');
@@ -49,6 +51,19 @@ export class ContasPage {
 
   saldoDoCartao(nome: string): Locator {
     return this.cartao(nome).locator('[data-testid^="saldo-conta-"]');
+  }
+
+  botaoMenu(nome: string): Locator {
+    return this.cartao(nome).getByRole('button', { name: `Ações de ${nome}`, exact: true });
+  }
+
+  menu(nome: string): Locator {
+    return this.page.getByRole('menu', { name: `Ações de ${nome}`, exact: true });
+  }
+
+  private async acionarMenu(nome: string, acao: string) {
+    await this.botaoMenu(nome).click();
+    await this.menu(nome).getByRole('menuitem', { name: acao, exact: true }).click();
   }
 
   async abrirNova() {
@@ -84,30 +99,22 @@ export class ContasPage {
   }
 
   async editar(nomeAtual: string, dados: Partial<DadosConta>) {
-    await this.cartao(nomeAtual)
-      .getByRole('button', { name: `Editar ${nomeAtual}` })
-      .click();
+    await this.acionarMenu(nomeAtual, 'Editar');
     await expect(this.form).toBeVisible();
     await this.preencher(dados);
     await this.salvar();
   }
 
   async arquivar(nome: string) {
-    await this.cartao(nome)
-      .getByRole('button', { name: `Arquivar ${nome}` })
-      .click();
+    await this.acionarMenu(nome, 'Arquivar');
   }
 
   async desarquivar(nome: string) {
-    await this.cartao(nome)
-      .getByRole('button', { name: `Desarquivar ${nome}` })
-      .click();
+    await this.acionarMenu(nome, 'Desarquivar');
   }
 
   async pedirExclusao(nome: string) {
-    await this.cartao(nome)
-      .getByRole('button', { name: `Excluir ${nome}` })
-      .click();
+    await this.acionarMenu(nome, 'Excluir');
     await expect(this.dialogoExclusao).toBeVisible();
   }
 

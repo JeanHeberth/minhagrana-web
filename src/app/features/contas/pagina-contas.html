@@ -20,20 +20,27 @@
       Tentar novamente
     </button>
   } @else {
-    <mat-card appearance="outlined" class="total">
+    <mat-card appearance="filled" class="total" data-testid="resumo-contas">
       <mat-card-content>
-        <span class="rotulo">Saldo total</span>
-        <strong data-testid="saldo-total">{{ formatar(saldoTotal()) }}</strong>
+        <div class="resumo-saldo">
+          <span class="rotulo">Saldo total das contas</span>
+          <strong
+            class="saldo valor"
+            [class.saldo-negativo]="saldoTotal() < 0"
+            data-testid="saldo-total"
+          >
+            {{ formatar(saldoTotal()) }}
+          </strong>
+        </div>
+        <mat-checkbox
+          data-testid="filtro-arquivadas"
+          [checked]="mostrarArquivadas()"
+          (change)="alternarArquivadas($event.checked)"
+        >
+          Mostrar arquivadas
+        </mat-checkbox>
       </mat-card-content>
     </mat-card>
-
-    <mat-checkbox
-      data-testid="filtro-arquivadas"
-      [checked]="mostrarArquivadas()"
-      (change)="alternarArquivadas($event.checked)"
-    >
-      Mostrar arquivadas
-    </mat-checkbox>
 
     @if (erroAcao()) {
       <p class="erro" role="alert" data-testid="erro-acao-conta">{{ erroAcao() }}</p>
@@ -76,16 +83,12 @@
           <li>
             <mat-card
               appearance="outlined"
-              [class.arquivada]="conta.arquivada"
+              class="cartao-conta"
               [attr.data-testid]="'cartao-conta-' + conta.id"
             >
               <mat-card-content>
                 <div class="cabecalho">
-                  <span
-                    class="icone"
-                    [style.background]="conta.cor ?? '#12805c'"
-                    aria-hidden="true"
-                  >
+                  <span class="icone" [style.background]="conta.cor" aria-hidden="true">
                     <mat-icon>{{ icone(conta.tipo) }}</mat-icon>
                   </span>
                   <div>
@@ -95,51 +98,67 @@
                       <span class="selo">Arquivada</span>
                     }
                   </div>
+                  <button
+                    #botaoMenu="matMenuTrigger"
+                    type="button"
+                    matIconButton
+                    class="menu-conta"
+                    [matMenuTriggerFor]="menuConta"
+                    [attr.aria-label]="'Ações de ' + conta.nome"
+                    [attr.data-testid]="'btn-menu-conta-' + conta.id"
+                  >
+                    <mat-icon aria-hidden="true">more_vert</mat-icon>
+                  </button>
+                  <mat-menu #menuConta="matMenu" [aria-label]="'Ações de ' + conta.nome">
+                    <ng-template matMenuContent>
+                      <button
+                        type="button"
+                        mat-menu-item
+                        [attr.data-testid]="'btn-editar-' + conta.id"
+                        (click)="abrirEdicao(conta, botaoMenu)"
+                      >
+                        Editar
+                      </button>
+                      @if (conta.arquivada) {
+                        <button
+                          type="button"
+                          mat-menu-item
+                          [attr.data-testid]="'btn-desarquivar-' + conta.id"
+                          (click)="desarquivar(conta)"
+                        >
+                          Desarquivar
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          mat-menu-item
+                          [attr.data-testid]="'btn-arquivar-' + conta.id"
+                          (click)="arquivar(conta)"
+                        >
+                          Arquivar
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        mat-menu-item
+                        class="perigo"
+                        [attr.data-testid]="'btn-excluir-' + conta.id"
+                        (click)="pedirExclusao(conta, botaoMenu)"
+                      >
+                        Excluir
+                      </button>
+                    </ng-template>
+                  </mat-menu>
                 </div>
-                <strong class="saldo" [attr.data-testid]="'saldo-conta-' + conta.id">{{
-                  formatar(conta.saldoAtual)
-                }}</strong>
-                <div class="acoes">
-                  <button
-                    type="button"
-                    matButton
-                    [attr.data-testid]="'btn-editar-' + conta.id"
-                    [attr.aria-label]="'Editar ' + conta.nome"
-                    (click)="abrirEdicao(conta)"
+                <div class="resumo-saldo">
+                  <span class="rotulo">Saldo atual</span>
+                  <strong
+                    class="saldo valor"
+                    [class.saldo-negativo]="conta.saldoAtual < 0"
+                    [attr.data-testid]="'saldo-conta-' + conta.id"
                   >
-                    Editar
-                  </button>
-                  @if (conta.arquivada) {
-                    <button
-                      type="button"
-                      matButton
-                      [attr.data-testid]="'btn-desarquivar-' + conta.id"
-                      [attr.aria-label]="'Desarquivar ' + conta.nome"
-                      (click)="desarquivar(conta)"
-                    >
-                      Desarquivar
-                    </button>
-                  } @else {
-                    <button
-                      type="button"
-                      matButton
-                      [attr.data-testid]="'btn-arquivar-' + conta.id"
-                      [attr.aria-label]="'Arquivar ' + conta.nome"
-                      (click)="arquivar(conta)"
-                    >
-                      Arquivar
-                    </button>
-                  }
-                  <button
-                    type="button"
-                    matButton
-                    class="perigo"
-                    [attr.data-testid]="'btn-excluir-' + conta.id"
-                    [attr.aria-label]="'Excluir ' + conta.nome"
-                    (click)="pedirExclusao(conta)"
-                  >
-                    Excluir
-                  </button>
+                    {{ formatar(conta.saldoAtual) }}
+                  </strong>
                 </div>
               </mat-card-content>
             </mat-card>
@@ -157,6 +176,7 @@
           <mat-form-field appearance="outline">
             <mat-label>Nome</mat-label>
             <input
+              #nomeConta
               matInput
               formControlName="nome"
               maxlength="60"

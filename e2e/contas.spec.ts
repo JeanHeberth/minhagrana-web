@@ -6,6 +6,79 @@ import { brl } from './support/moeda';
  * Cada teste usa um usuário sintético próprio, criado e removido pela API.
  */
 test.describe('MG-52 / Tela de contas (T09)', () => {
+  test('MG-125 / TS-009 apresenta o resumo e os cartões de conta do T09', async ({
+    api,
+    page,
+    contasPage,
+  }, testInfo) => {
+    const mobile = testInfo.project.use.isMobile;
+    await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+    await api.criarConta('Corrente QA', 100);
+    const nome = 'Cartão QA';
+    await api.criarConta(nome, -250, 'CARTAO_CREDITO');
+    await contasPage.abrir();
+
+    await expect(contasPage.resumo).toContainText('Saldo total das contas');
+    await expect(contasPage.resumo).toHaveCSS('background-color', 'rgb(0, 56, 38)');
+    await expect(contasPage.saldoTotal).toHaveText(brl(-150));
+    await expect(contasPage.saldoTotal).toHaveCSS('color', 'rgb(255, 218, 214)');
+    await expect(contasPage.filtroArquivadas).toBeVisible();
+    await contasPage.filtroArquivadas.focus();
+    await contasPage.filtroArquivadas.press('Space');
+    await expect(contasPage.filtroArquivadas).toBeChecked();
+
+    const cartao = contasPage.cartao(nome);
+    await expect(cartao.getByText('Saldo atual', { exact: true })).toBeVisible();
+    await expect(cartao).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(cartao).toHaveCSS('border-top-width', '1px');
+    await expect(cartao.getByRole('button')).toHaveCount(1);
+    const saldo = contasPage.saldoDoCartao(nome);
+    await expect(saldo).toHaveText(brl(-250));
+    await expect(saldo).toHaveCSS('font-weight', '700');
+    await expect(saldo).toHaveCSS('color', 'rgb(185, 29, 32)');
+
+    const corrente = await contasPage.cartao('Corrente QA').boundingBox();
+    const negativo = await cartao.boundingBox();
+    expect(corrente).not.toBeNull();
+    expect(negativo).not.toBeNull();
+    if (mobile) {
+      expect(corrente!.x).toBeCloseTo(negativo!.x);
+      expect(corrente!.y).not.toBe(negativo!.y);
+    } else {
+      expect(corrente!.y).toBeCloseTo(negativo!.y);
+      expect(corrente!.x).not.toBe(negativo!.x);
+    }
+  });
+
+  test('MG-125 permite usar e fechar o menu de ações pelo teclado', async ({
+    api,
+    page,
+    contasPage,
+  }) => {
+    const nome = 'Conta QA';
+    await api.criarConta(nome, 100);
+    await contasPage.abrir();
+
+    const botao = contasPage.botaoMenu(nome);
+    const menu = contasPage.menu(nome);
+    const editar = menu.getByRole('menuitem', { name: 'Editar', exact: true });
+    await botao.focus();
+    await botao.press('Enter');
+    await expect(editar).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Arquivar', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(botao).toBeFocused();
+
+    await botao.press('Space');
+    await expect(editar).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(contasPage.inputNome).toBeFocused();
+    await contasPage.form.getByTestId('btn-cancelar-conta').click();
+    await expect(botao).toBeFocused();
+  });
+
   test('MG-52 / TS-001 Criar conta com formulário válido mostra o cartão com o saldo', async ({
     contasPage,
   }) => {
@@ -163,6 +236,7 @@ test.describe('MG-52 / Tela de contas (T09)', () => {
     await expect(contasPage.dialogoExclusao).toContainText('Excluível QA');
     await contasPage.cancelarExclusao();
     await expect(contasPage.cartao('Excluível QA')).toBeVisible();
+    await expect(contasPage.botaoMenu('Excluível QA')).toBeFocused();
 
     await contasPage.arquivar('Excluível QA');
     await expect(page.getByRole('dialog')).toHaveCount(0);
