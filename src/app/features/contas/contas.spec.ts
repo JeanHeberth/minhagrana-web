@@ -199,6 +199,64 @@ describe('MG-51 / T09 Contas', () => {
     expect(el.textContent).toContain('Informe o saldo inicial.');
   });
 
+  it.each([
+    { fluxo: 'criação', metodo: 'POST', url: base, teclas: '-25000', valor: -250 },
+    {
+      fluxo: 'edição',
+      metodo: 'PUT',
+      url: `${base}/${corrente.id}`,
+      teclas: '-30000',
+      valor: -300,
+    },
+  ])('MG-124 mantém o sinal digitado na $fluxo', async ({ metodo, url, teclas, valor }) => {
+    await carregar();
+    if (metodo === 'PUT') {
+      clicar(`btn-editar-${corrente.id}`);
+    } else {
+      clicar('btn-nova-conta');
+      digitar('input-nome-conta', 'Cartão QA');
+    }
+    selecionar('select-tipo-conta', 'CARTAO_CREDITO');
+    digitar('input-saldo-inicial', '');
+
+    const saldo = q<HTMLInputElement>('input-saldo-inicial')!;
+    const [sinal, ...digitos] = teclas;
+    saldo.value = sinal;
+    saldo.dispatchEvent(new Event('input'));
+    expect(saldo.value).toBe('-');
+    clicar('btn-salvar-conta');
+    http.expectNone({ method: metodo, url });
+    expect(el.textContent).toContain('Informe o saldo inicial.');
+
+    for (const digito of digitos) {
+      saldo.value += digito;
+      saldo.dispatchEvent(new Event('input'));
+    }
+    expect(nb(saldo.value)).toBe(`-R$ ${Math.abs(valor)},00`);
+    clicar('btn-salvar-conta');
+    const req = http.expectOne({ method: metodo, url });
+    expect(req.request.body).toMatchObject({ saldoInicial: valor });
+  });
+
+  it('MG-124 permite escolher e remover o sinal pelo botão do campo numérico', async () => {
+    await carregar([]);
+    clicar('btn-nova-conta-vazio');
+    const saldo = q<HTMLInputElement>('input-saldo-inicial')!;
+    const botao = q('btn-alternar-sinal-saldo')!;
+    expect(saldo.inputMode).toBe('numeric');
+    expect(botao.getAttribute('aria-pressed')).toBe('false');
+
+    clicar('btn-alternar-sinal-saldo');
+    expect(saldo.value).toBe('-');
+    expect(botao.getAttribute('aria-pressed')).toBe('true');
+    digitar('input-saldo-inicial', `${saldo.value}1`);
+    expect(nb(saldo.value)).toBe('-R$ 0,01');
+
+    clicar('btn-alternar-sinal-saldo');
+    expect(nb(saldo.value)).toBe('R$ 0,01');
+    expect(botao.getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('TS-007 nome duplicado (409) na criação mostra o erro junto ao campo nome', async () => {
     await carregar([]);
     clicar('btn-nova-conta-vazio');

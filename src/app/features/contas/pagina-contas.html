@@ -194,9 +194,19 @@
               (input)="mascarar($event)"
               required
             />
-            <mat-hint id="dica-saldo"
-              >Use "-" no início para saldo negativo (cartão de crédito).</mat-hint
+            <button
+              type="button"
+              matButton
+              matSuffix
+              data-testid="btn-alternar-sinal-saldo"
+              aria-label="Saldo negativo"
+              [attr.aria-pressed]="form.controls.saldoInicial.value.startsWith('-')"
+              [disabled]="salvando()"
+              (click)="alternarSinalSaldo()"
             >
+              ±
+            </button>
+            <mat-hint id="dica-saldo">Use ± ou digite “-” no início para saldo negativo.</mat-hint>
             <mat-error>Informe o saldo inicial.</mat-error>
           </mat-form-field>
           <label class="cor">

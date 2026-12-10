@@ -65,6 +65,47 @@ test.describe('MG-52 / Tela de contas (T09)', () => {
     await expect(contasPage.cartao('Arquivável QA')).toBeVisible();
   });
 
+  test('MG-124 / TS-001 e TS-002 criam e editam saldo negativo digitado', async ({
+    api,
+    contasPage,
+  }) => {
+    const nome = 'Cartão negativo QA';
+    await contasPage.abrir();
+    await contasPage.criar({ nome, tipo: 'CARTAO_CREDITO', saldoDigitado: '-25000' });
+    await expect(contasPage.saldoDoCartao(nome)).toHaveText(brl(-250));
+    await expect(contasPage.saldoTotal).toHaveText(brl(-250));
+    const [conta] = await api.listarContas();
+    expect(conta.saldoInicial).toBe(-250);
+
+    await contasPage.editar(nome, { saldoDigitado: '-30000' });
+    await expect(contasPage.form).toBeHidden();
+    await expect(contasPage.saldoDoCartao(nome)).toHaveText(brl(-300));
+    await expect(contasPage.saldoTotal).toHaveText(brl(-300));
+    const atualizada = await (await api.buscarConta(conta.id)).json();
+    expect(atualizada.saldoInicial).toBe(-300);
+  });
+
+  test('MG-124 alterna o sinal com um botão acessível sem digitar o sinal', async ({
+    page,
+    contasPage,
+  }) => {
+    const nome = 'Cartão com botão de sinal QA';
+    await contasPage.abrir();
+    await contasPage.abrirNova();
+    await contasPage.preencher({ nome, tipo: 'CARTAO_CREDITO', saldoDigitado: '25000' });
+
+    const saldo = page.getByRole('textbox', { name: 'Saldo inicial' });
+    const sinal = page.getByRole('button', { name: 'Saldo negativo' });
+    await expect(saldo).toHaveAttribute('inputmode', 'numeric');
+    await saldo.press('Tab');
+    await expect(sinal).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(sinal).toHaveAttribute('aria-pressed', 'true');
+    await expect(saldo).toHaveValue(brl(-250));
+    await contasPage.salvar();
+    await expect(contasPage.saldoDoCartao(nome)).toHaveText(brl(-250));
+  });
+
   test('MG-52 / TS-004 Excluir conta com lançamentos mostra o aviso e a opção de arquivar', async ({
     api,
     contasPage,
