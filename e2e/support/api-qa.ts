@@ -1,4 +1,5 @@
 import { APIRequestContext, expect } from '@playwright/test';
+import { randomInt } from 'node:crypto';
 
 /** Raiz da API sem /api/v1, como http://localhost:8089. */
 export const API_BASE_URL = process.env['API_BASE_URL'] ?? 'http://localhost:8089';
@@ -32,7 +33,7 @@ export class ApiQa {
 
   /** Cria um usuário sintético (qa-...@minhagrana.test) e entra com ele. */
   static async novoUsuario(request: APIRequestContext): Promise<ApiQa> {
-    const sufixo = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const sufixo = `${Date.now()}-${randomInt(1e6)}`;
     const api = new ApiQa(request, `qa-e2e-${sufixo}@minhagrana.test`);
     const cadastro = await request.post(`${v1}/auth/cadastro`, {
       data: { nome: 'QA E2E', email: api.email, senha: SENHA_QA },
