@@ -79,6 +79,24 @@ test.describe('MG-52 / Tela de contas (T09)', () => {
     await expect(botao).toBeFocused();
   });
 
+  test('MG-129 revela o formulário Nova conta e foca Nome em uma janela estreita', async ({
+    api,
+    page,
+    contasPage,
+  }) => {
+    await page.setViewportSize({ width: 500, height: 683 });
+    for (let numero = 1; numero <= 6; numero++) {
+      await api.criarConta(`Conta QA ${numero}`, 0);
+    }
+    await contasPage.abrir();
+    await expect(contasPage.cartoes()).toHaveCount(6);
+
+    await contasPage.abrirNova();
+
+    await expect(contasPage.inputNome).toBeFocused();
+    await expect(contasPage.inputNome).toBeInViewport();
+  });
+
   test('MG-52 / TS-001 Criar conta com formulário válido mostra o cartão com o saldo', async ({
     contasPage,
   }) => {
