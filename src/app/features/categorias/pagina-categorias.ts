@@ -15,12 +15,13 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTabsModule } from '@angular/material/tabs';
-import { Observable, finalize, map } from 'rxjs';
+import { Observable, Subscription, finalize, map } from 'rxjs';
 import {
   Categoria,
   CategoriaRequest,
@@ -42,6 +43,7 @@ const ABAS: readonly { tipo: TipoCategoria; rotulo: string; id: string; opcao: s
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatIconModule,
     MatInputModule,
     MatMenuModule,
@@ -59,6 +61,7 @@ export class PaginaCategorias {
   private readonly campoNome = viewChild<ElementRef<HTMLInputElement>>('campoNome');
   private readonly botaoNova = viewChild<ElementRef<HTMLButtonElement>>('botaoNova');
   private origemEdicao: { focus(): void } | null = null;
+  private listagem?: Subscription;
 
   /** Mesmo ponto de quebra do shell: no celular as ações ficam em um menu. */
   protected readonly celular = toSignal(
@@ -71,8 +74,11 @@ export class PaginaCategorias {
   protected readonly abas = ABAS;
   protected readonly categorias = signal<Categoria[]>([]);
   protected readonly aba = signal<TipoCategoria>('DESPESA');
+  protected readonly mostrarInativas = signal(false);
   protected readonly visiveis = computed(() =>
-    this.categorias().filter((categoria) => categoria.tipo === this.aba()),
+    this.categorias().filter(
+      (categoria) => categoria.tipo === this.aba() && (categoria.ativa || this.mostrarInativas()),
+    ),
   );
   protected readonly carregando = signal(true);
   protected readonly erro = signal(false);
@@ -103,14 +109,17 @@ export class PaginaCategorias {
   }
 
   protected total(tipo: TipoCategoria): number {
-    return this.categorias().filter((categoria) => categoria.tipo === tipo).length;
+    return this.categorias().filter((categoria) => categoria.tipo === tipo && categoria.ativa)
+      .length;
   }
 
   protected carregar(): void {
+    // Evita que a resposta de uma consulta anterior sobrescreva a atual.
+    this.listagem?.unsubscribe();
     this.carregando.set(true);
     this.erro.set(false);
-    this.api
-      .listar()
+    this.listagem = this.api
+      .listar(this.mostrarInativas())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.carregando.set(false)),
@@ -119,6 +128,11 @@ export class PaginaCategorias {
         next: (categorias) => this.categorias.set(categorias),
         error: () => this.erro.set(true),
       });
+  }
+
+  protected alternarInativas(mostrar: boolean): void {
+    this.mostrarInativas.set(mostrar);
+    this.carregar();
   }
 
   protected abrirNova(origem: { focus(): void }): void {
@@ -180,6 +194,11 @@ export class PaginaCategorias {
       });
   }
 
+  protected reativar(categoria: Categoria): void {
+    this.conflitoExclusao.set(null);
+    this.executar(this.api.ativar(categoria.id));
+  }
+
   protected desativar(categoria: Categoria): void {
     this.conflitoExclusao.set(null);
     this.executar(this.api.desativar(categoria.id));
@@ -224,7 +243,7 @@ export class PaginaCategorias {
     );
   }
 
-  /** Desativa ou exclui; com `excluida`, o 409 oferece a desativação (RN08). */
+  /** Reativa, desativa ou exclui; com `excluida`, o 409 oferece a desativação (RN08). */
   private executar(chamada: Observable<void>, excluida?: Categoria): void {
     this.erroAcao.set('');
     chamada.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

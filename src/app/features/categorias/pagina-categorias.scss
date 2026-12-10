@@ -122,6 +122,17 @@ mat-tab-nav-panel {
   justify-self: start;
 }
 
+mat-checkbox {
+  justify-self: start;
+}
+
+.falha-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .aviso {
   display: flex;
   flex-wrap: wrap;

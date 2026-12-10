@@ -264,4 +264,110 @@ describe('MG-55 / T10 Categorias', () => {
     expect(q('btn-desativar-categoria-c2', overlay)).not.toBeNull();
     expect(q('btn-excluir-categoria-c2', overlay)).not.toBeNull();
   });
+
+  const academia = {
+    id: 'c4',
+    nome: 'Academia',
+    tipo: 'DESPESA',
+    icone: 'fitness_center',
+    padrao: false,
+    ativa: false,
+  };
+  const todas = [mercado, pets, salario, academia];
+  const listarTodas = () => http.expectOne({ method: 'GET', url: `${base}?ativas=false` });
+
+  async function marcarMostrarInativas() {
+    q('toggle-mostrar-inativas')!.querySelector<HTMLInputElement>('input')!.click();
+    fixture.detectChanges();
+  }
+
+  async function mostrarInativas(categorias: unknown[] = todas) {
+    await marcarMostrarInativas();
+    listarTodas().flush(categorias);
+    await atualizar();
+  }
+
+  it('mostra as inativas com selo e Reativar, sem contá-las nas abas', async () => {
+    montar();
+    await carregar();
+    expect(q('categoria-c4')).toBeNull();
+
+    await mostrarInativas();
+
+    expect(q('categoria-c4')?.textContent).toContain('Inativa');
+    expect(q('btn-reativar-categoria-c4')?.getAttribute('aria-label')).toBe('Reativar Academia');
+    expect(q('btn-desativar-categoria-c4')).toBeNull();
+    expect(q('btn-editar-categoria-c4')).not.toBeNull();
+    expect(q('btn-excluir-categoria-c4')).not.toBeNull();
+    expect(q('categoria-c2')?.textContent).not.toContain('Inativa');
+    expect(q('btn-reativar-categoria-c2')).toBeNull();
+    expect(q('btn-reativar-categoria-c1')).toBeNull();
+    expect(q('aba-despesas')?.textContent).toContain('Despesas (2)');
+
+    await marcarMostrarInativas();
+    await carregar();
+    expect(q('categoria-c4')).toBeNull();
+  });
+
+  it('reativa e recarrega mantendo a opção marcada', async () => {
+    montar();
+    await carregar();
+    await mostrarInativas();
+
+    clicar('btn-reativar-categoria-c4');
+    http.expectOne({ method: 'PATCH', url: `${base}/c4/ativar` }).flush(null);
+    listarTodas().flush([mercado, pets, salario, { ...academia, ativa: true }]);
+    await atualizar();
+
+    expect(q('categoria-c4')?.textContent).not.toContain('Inativa');
+    expect(q('aba-despesas')?.textContent).toContain('Despesas (3)');
+  });
+
+  it('avisa quando a lista não atualiza e permite tentar de novo', async () => {
+    montar();
+    await carregar();
+    await marcarMostrarInativas();
+    listarTodas().flush(null, problema(500));
+    await atualizar();
+    expect(q('erro-lista-categorias')).not.toBeNull();
+
+    clicar('btn-tentar-novamente');
+    listarTodas().flush(todas);
+    await atualizar();
+    expect(q('erro-lista-categorias')).toBeNull();
+    expect(q('categoria-c4')).not.toBeNull();
+  });
+
+  it('não oferece desativar no conflito de exclusão de uma inativa', async () => {
+    montar();
+    await carregar();
+    await mostrarInativas();
+    (await confirmarExclusao('c4')).flush(null, problema(409));
+    await atualizar();
+
+    expect(q('aviso-conflito-exclusao')?.textContent).toContain('Academia');
+    expect(q('btn-desativar-no-conflito')).toBeNull();
+  });
+
+  it('no celular oferece Reativar no menu da inativa', async () => {
+    montar(true);
+    await carregar();
+    await mostrarInativas();
+
+    clicar('btn-menu-categoria-c4');
+    await atualizar();
+    expect(q('btn-reativar-categoria-c4', overlay)).not.toBeNull();
+    expect(q('btn-desativar-categoria-c4', overlay)).toBeNull();
+  });
+
+  it('desenha os ícones com Material Symbols, sem mudar o fontSet das outras telas', async () => {
+    montar();
+    await carregar();
+
+    const icone = q('categoria-c2')!.querySelector('mat-icon')!;
+    expect(icone.classList).toContain('material-symbols-outlined');
+    expect(q('btn-nova-categoria')!.querySelector('mat-icon')!.classList).toContain(
+      'material-icons',
+    );
+  });
 });

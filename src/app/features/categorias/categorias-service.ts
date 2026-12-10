@@ -28,9 +28,11 @@ const url = `${apiV1Url}/categorias`;
 export class CategoriasService {
   private readonly http = inject(HttpClient);
 
-  /** Sem parâmetros a API devolve só as ativas, dos dois tipos. */
-  listar(): Observable<Categoria[]> {
-    return this.http.get<Categoria[]>(url);
+  /** Sem parâmetros a API devolve só as ativas; `ativas=false` traz também as inativas. */
+  listar(incluirInativas = false): Observable<Categoria[]> {
+    return this.http.get<Categoria[]>(url, {
+      params: incluirInativas ? { ativas: false } : {},
+    });
   }
 
   criar(categoria: CategoriaRequest): Observable<Categoria> {
@@ -39,6 +41,10 @@ export class CategoriasService {
 
   editar(id: string, categoria: CategoriaRequest): Observable<Categoria> {
     return this.http.put<Categoria>(`${url}/${id}`, categoria);
+  }
+
+  ativar(id: string): Observable<void> {
+    return this.http.patch<void>(`${url}/${id}/ativar`, null);
   }
 
   desativar(id: string): Observable<void> {
