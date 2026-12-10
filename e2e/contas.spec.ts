@@ -1,0 +1,182 @@
+import { expect, test } from './support/fixtures';
+import { brl } from './support/moeda';
+
+/**
+ * MG-52 [QA-E2E] QA-FE-06: tela de contas (T09) do card MG-51 (HU-08).
+ * Cada teste usa um usuário sintético próprio, criado e removido pela API.
+ */
+test.describe('MG-52 / Tela de contas (T09)', () => {
+  test('MG-52 / TS-001 Criar conta com formulário válido mostra o cartão com o saldo', async ({
+    contasPage,
+  }) => {
+    await contasPage.abrir();
+    await contasPage.abrirNovaPeloEstadoVazio();
+    await contasPage.preencher({ nome: 'Banco QA', tipo: 'CORRENTE', saldoDigitado: '150000' });
+    await contasPage.salvar();
+
+    await expect(contasPage.cartao('Banco QA')).toBeVisible();
+    await expect(contasPage.cartao('Banco QA')).toContainText('Conta corrente');
+    await expect(contasPage.saldoDoCartao('Banco QA')).toHaveText(brl(1500));
+    await expect(contasPage.saldoTotal).toHaveText(brl(1500));
+  });
+
+  test('MG-52 / TS-002 Editar conta atualiza os dados', async ({ api, contasPage }) => {
+    const conta = await api.criarConta('Carteira QA', 100, 'CARTEIRA');
+    await contasPage.abrir();
+
+    await contasPage.editar('Carteira QA', {
+      nome: 'Poupança QA',
+      tipo: 'POUPANCA',
+      saldoDigitado: '25050',
+    });
+
+    await expect(contasPage.form).toBeHidden();
+    await expect(contasPage.cartao('Carteira QA')).toHaveCount(0);
+    await expect(contasPage.cartao('Poupança QA')).toContainText('Poupança');
+    await expect(contasPage.saldoDoCartao('Poupança QA')).toHaveText(brl(250.5));
+
+    const atualizada = await (await api.buscarConta(conta.id)).json();
+    expect(atualizada).toMatchObject({
+      nome: 'Poupança QA',
+      tipo: 'POUPANCA',
+      saldoInicial: 250.5,
+    });
+  });
+
+  test('MG-52 / TS-003 Arquivar e desarquivar com o filtro "mostrar arquivadas"', async ({
+    api,
+    contasPage,
+  }) => {
+    await api.criarConta('Ativa QA', 10);
+    await api.criarConta('Arquivável QA', 20);
+    await contasPage.abrir();
+
+    await contasPage.arquivar('Arquivável QA');
+    await expect(contasPage.cartao('Arquivável QA')).toHaveCount(0);
+    await expect(contasPage.cartao('Ativa QA')).toBeVisible();
+
+    await contasPage.mostrarArquivadas(true);
+    await expect(contasPage.cartao('Arquivável QA')).toContainText('Arquivada');
+
+    await contasPage.desarquivar('Arquivável QA');
+    await expect(contasPage.cartao('Arquivável QA')).not.toContainText('Arquivada');
+
+    await contasPage.mostrarArquivadas(false);
+    await expect(contasPage.cartao('Arquivável QA')).toBeVisible();
+  });
+
+  test('MG-52 / TS-004 Excluir conta com lançamentos mostra o aviso e a opção de arquivar', async ({
+    api,
+    contasPage,
+  }) => {
+    const conta = await api.criarConta('Com lançamentos QA', 500);
+    await api.criarDespesa(conta.id, 50);
+    await contasPage.abrir();
+
+    await contasPage.pedirExclusao('Com lançamentos QA');
+    await contasPage.confirmarExclusao();
+
+    await expect(contasPage.avisoConflito).toContainText(
+      'A conta Com lançamentos QA tem lançamentos e não pode ser excluída',
+    );
+    await expect(contasPage.cartao('Com lançamentos QA')).toBeVisible();
+
+    await contasPage.arquivarPeloAvisoDeConflito();
+    await expect(contasPage.avisoConflito).toBeHidden();
+    await expect(contasPage.cartao('Com lançamentos QA')).toHaveCount(0);
+    const arquivada = await (await api.buscarConta(conta.id)).json();
+    expect(arquivada.arquivada).toBe(true);
+  });
+
+  test('MG-52 / TS-005 Saldo total soma só as contas não arquivadas, com e sem o filtro', async ({
+    api,
+    contasPage,
+  }) => {
+    await api.criarConta('Corrente QA', 1000.1);
+    await api.criarConta('Cartão QA', -250.35, 'CARTAO_CREDITO');
+    const arquivada = await api.criarConta('Antiga QA', 9999);
+    await api.arquivarConta(arquivada.id);
+
+    const ativas = await api.listarContas(false);
+    const somaApi = ativas.reduce((soma, c) => soma + Math.round(c.saldoAtual * 100), 0) / 100;
+    expect(somaApi).toBe(749.75);
+
+    await contasPage.abrir();
+    await expect(contasPage.cartoes()).toHaveCount(2);
+    await expect(contasPage.saldoTotal).toHaveText(brl(somaApi));
+
+    await contasPage.mostrarArquivadas(true);
+    await expect(contasPage.cartoes()).toHaveCount(3);
+    await expect(contasPage.saldoTotal).toHaveText(brl(somaApi));
+  });
+
+  test('MG-52 / TS-006 Excluir sem lançamentos pede confirmação; arquivar e desarquivar não', async ({
+    api,
+    page,
+    contasPage,
+  }) => {
+    const conta = await api.criarConta('Excluível QA', 0);
+    await contasPage.abrir();
+
+    await contasPage.pedirExclusao('Excluível QA');
+    await expect(contasPage.dialogoExclusao).toContainText('Excluível QA');
+    await contasPage.cancelarExclusao();
+    await expect(contasPage.cartao('Excluível QA')).toBeVisible();
+
+    await contasPage.arquivar('Excluível QA');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await contasPage.mostrarArquivadas(true);
+    await contasPage.desarquivar('Excluível QA');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(contasPage.cartao('Excluível QA')).not.toContainText('Arquivada');
+
+    const exclusao = page.waitForResponse(
+      (r) => r.request().method() === 'DELETE' && r.url().endsWith(`/contas/${conta.id}`),
+    );
+    await contasPage.pedirExclusao('Excluível QA');
+    await contasPage.confirmarExclusao();
+    expect((await exclusao).status()).toBe(204);
+    await expect(contasPage.cartao('Excluível QA')).toHaveCount(0);
+    expect((await api.buscarConta(conta.id)).status()).toBe(404);
+  });
+
+  test('MG-52 / TS-007 Nome duplicado mostra a mensagem no campo nome ao criar e ao editar', async ({
+    api,
+    contasPage,
+  }) => {
+    await api.criarConta('Repetida QA', 10);
+    await api.criarConta('Outra QA', 20);
+    await contasPage.abrir();
+
+    await contasPage.abrirNova();
+    await contasPage.preencher({ nome: 'Repetida QA', saldoDigitado: '100' });
+    await contasPage.salvar();
+    await expect(contasPage.erroNome).toHaveText('Já existe uma conta com este nome.');
+    await expect(contasPage.form).toBeVisible();
+    await contasPage.form.getByTestId('btn-cancelar-conta').click();
+
+    await contasPage.editar('Outra QA', { nome: 'Repetida QA' });
+    await expect(contasPage.erroNome).toHaveText('Já existe uma conta com este nome.');
+    await expect(contasPage.form).toBeVisible();
+    expect((await api.listarContas()).map((c) => c.nome).sort()).toEqual([
+      'Outra QA',
+      'Repetida QA',
+    ]);
+  });
+
+  test('MG-52 / TS-008 Usuário sem contas vê o estado vazio e cria a primeira conta', async ({
+    contasPage,
+  }) => {
+    await contasPage.abrir();
+    await expect(contasPage.estadoVazio).toBeVisible();
+    await expect(contasPage.cartoes()).toHaveCount(0);
+
+    await contasPage.abrirNovaPeloEstadoVazio();
+    await contasPage.preencher({ nome: 'Primeira QA', saldoDigitado: '1' });
+    await contasPage.salvar();
+
+    await expect(contasPage.estadoVazio).toBeHidden();
+    await expect(contasPage.cartao('Primeira QA')).toBeVisible();
+    await expect(contasPage.saldoDoCartao('Primeira QA')).toHaveText(brl(0.01));
+  });
+});
