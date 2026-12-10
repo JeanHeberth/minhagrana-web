@@ -150,12 +150,10 @@ describe('MG-55 / T10 Categorias', () => {
     await carregar();
     clicar('btn-nova-categoria');
     digitar('input-nome-categoria', '   ');
-    digitar('input-icone-categoria', 'Ícone Inválido');
     await salvar();
 
     http.expectNone({ method: 'POST', url: base });
     expect(q('erro-nome-categoria')).not.toBeNull();
-    expect(q('erro-icone-categoria')).not.toBeNull();
   });
 
   it('cria no tipo da aba, sem enviar ícone vazio, e recarrega', async () => {
@@ -175,6 +173,75 @@ describe('MG-55 / T10 Categorias', () => {
     expect(q('form-categoria')).toBeNull();
   });
 
+  const seletorIcone = () => q<HTMLSelectElement>('select-icone-categoria')!;
+  const nomes = () => [...seletorIcone().options].map((opcao) => opcao.value);
+
+  function escolherIcone(valor: string) {
+    seletorIcone().value = valor;
+    seletorIcone().dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  const aprovados = [
+    'shopping_cart',
+    'pets',
+    'restaurant',
+    'home',
+    'directions_car',
+    'fitness_center',
+    'school',
+    'medical_services',
+    'sports_esports',
+    'checkroom',
+    'receipt_long',
+    'payments',
+    'work',
+    'savings',
+    'redeem',
+    'trending_up',
+  ];
+
+  it('oferece só os ícones aprovados e envia o escolhido', async () => {
+    montar();
+    await carregar();
+    clicar('btn-nova-categoria');
+    expect(nomes()).toEqual(['', ...aprovados]);
+    expect(seletorIcone().options[0].textContent).toContain('Sem ícone');
+
+    escolherIcone('school');
+    digitar('input-nome-categoria', 'Escola');
+    await salvar();
+
+    const req = http.expectOne({ method: 'POST', url: base });
+    expect(req.request.body.icone).toBe('school');
+    req.flush({});
+    await atualizar();
+    await carregar();
+  });
+
+  it('preserva o ícone fora da lista na edição e permite remover com Sem ícone', async () => {
+    const antiga = { ...pets, icone: 'rocket_launch' };
+    montar();
+    await carregar([antiga]);
+    clicar('btn-editar-categoria-c2');
+    await salvar();
+    const mantida = http.expectOne({ method: 'PUT', url: `${base}/c2` });
+    expect(mantida.request.body.icone).toBe('rocket_launch');
+    mantida.flush({});
+    await atualizar();
+    await carregar([antiga]);
+
+    clicar('btn-editar-categoria-c2');
+    expect(nomes()).toEqual(['', 'rocket_launch', ...aprovados]);
+    escolherIcone('');
+    await salvar();
+    const removida = http.expectOne({ method: 'PUT', url: `${base}/c2` });
+    expect(removida.request.body).not.toHaveProperty('icone');
+    removida.flush({});
+    await atualizar();
+    await carregar();
+  });
+
   it('mostra o nome repetido (409) no campo', async () => {
     montar();
     await carregar();
@@ -191,7 +258,7 @@ describe('MG-55 / T10 Categorias', () => {
     montar();
     await carregar();
     clicar('btn-editar-categoria-c2');
-    expect(q<HTMLInputElement>('input-icone-categoria')?.value).toBe('pets');
+    expect(seletorIcone().value).toBe('pets');
     const tipo = q<HTMLSelectElement>('select-tipo-categoria')!;
     tipo.value = 'RECEITA';
     tipo.dispatchEvent(new Event('change'));

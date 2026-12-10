@@ -245,16 +245,15 @@
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Ícone (opcional)</mat-label>
-            <input
-              matInput
-              formControlName="icone"
-              maxlength="40"
-              autocomplete="off"
-              autocapitalize="none"
-              data-testid="input-icone-categoria"
-              [readonly]="salvando()"
-            />
-            @if (form.controls.icone.valid && form.controls.icone.value) {
+            <select matNativeControl formControlName="icone" data-testid="select-icone-categoria">
+              <option value="" data-testid="opcao-icone-nenhum">Sem ícone</option>
+              @for (icone of icones(); track icone) {
+                <option [value]="icone" [attr.data-testid]="'opcao-icone-' + icone">
+                  {{ icone }}
+                </option>
+              }
+            </select>
+            @if (form.controls.icone.value) {
               <mat-icon
                 matSuffix
                 fontSet="material-symbols-outlined"
@@ -264,10 +263,6 @@
                 {{ form.controls.icone.value }}
               </mat-icon>
             }
-            <mat-hint>Nome do ícone do Material, por exemplo: pets.</mat-hint>
-            <mat-error data-testid="erro-icone-categoria">
-              Use só letras minúsculas, números e _.
-            </mat-error>
           </mat-form-field>
           <label class="cor">
             <span>Cor</span>

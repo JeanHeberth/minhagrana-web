@@ -32,6 +32,26 @@ import { DialogoExcluirCategoria } from './dialogo-excluir-categoria';
 
 const COR_PADRAO = '#12805c';
 
+/** Nomes do Material Symbols aprovados pelo PO no MG-55. */
+const ICONES: readonly string[] = [
+  'shopping_cart',
+  'pets',
+  'restaurant',
+  'home',
+  'directions_car',
+  'fitness_center',
+  'school',
+  'medical_services',
+  'sports_esports',
+  'checkroom',
+  'receipt_long',
+  'payments',
+  'work',
+  'savings',
+  'redeem',
+  'trending_up',
+];
+
 const ABAS: readonly { tipo: TipoCategoria; rotulo: string; id: string; opcao: string }[] = [
   { tipo: 'DESPESA', rotulo: 'Despesas', id: 'aba-despesas', opcao: 'Despesa' },
   { tipo: 'RECEITA', rotulo: 'Receitas', id: 'aba-receitas', opcao: 'Receita' },
@@ -85,6 +105,11 @@ export class PaginaCategorias {
 
   protected readonly formAberto = signal(false);
   protected readonly editando = signal<Categoria | null>(null);
+  /** Um ícone já gravado fora da lista continua disponível, para a edição não o perder. */
+  protected readonly icones = computed(() => {
+    const atual = this.editando()?.icone;
+    return atual && !ICONES.includes(atual) ? [atual, ...ICONES] : ICONES;
+  });
   protected readonly salvando = signal(false);
   protected readonly erroForm = signal('');
   protected readonly erroAcao = signal('');
@@ -100,7 +125,7 @@ export class PaginaCategorias {
       ],
     ],
     tipo: ['DESPESA' as TipoCategoria, Validators.required],
-    icone: ['', [Validators.maxLength(40), Validators.pattern(/^[a-z0-9_]+$/)]],
+    icone: [''],
     cor: [COR_PADRAO],
   });
 
