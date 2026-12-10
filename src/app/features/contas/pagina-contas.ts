@@ -64,7 +64,7 @@ export class PaginaContas {
       ],
     ],
     tipo: ['CORRENTE' as TipoConta, Validators.required],
-    saldoInicial: ['', Validators.required],
+    saldoInicial: ['', [Validators.required, Validators.pattern(/\d/)]],
     cor: [COR_PADRAO],
   });
 
@@ -131,17 +131,25 @@ export class PaginaContas {
     this.form.controls.saldoInicial.setValue(mascarado);
   }
 
+  protected alternarSinalSaldo(): void {
+    const saldo = this.form.controls.saldoInicial;
+    const texto = saldo.value;
+    saldo.setValue(texto.startsWith('-') ? texto.slice(1) : mascararMoeda(`-${texto}`));
+    saldo.markAsDirty();
+  }
+
   protected salvar(): void {
     if (this.salvando()) return;
-    if (this.form.invalid) {
+    const { nome, tipo, saldoInicial, cor } = this.form.getRawValue();
+    const saldo = lerMoeda(saldoInicial);
+    if (this.form.invalid || saldo === null) {
       this.form.markAllAsTouched();
       return;
     }
-    const { nome, tipo, saldoInicial, cor } = this.form.getRawValue();
     const requisicao: ContaRequest = {
       nome: nome.trim(),
       tipo,
-      saldoInicial: lerMoeda(saldoInicial) ?? 0,
+      saldoInicial: saldo,
       cor,
     };
     const conta = this.editando();
