@@ -157,14 +157,18 @@ export class PaginaContas {
           this.fecharForm();
           this.carregar();
         },
-        error: (erro: HttpErrorResponse) =>
+        error: (erro: HttpErrorResponse) => {
+          if (erro.status === 409) {
+            this.form.controls.nome.setErrors({ duplicado: true });
+            this.form.controls.nome.markAsTouched();
+            return;
+          }
           this.erroForm.set(
-            erro.status === 409
-              ? 'Já existe uma conta com este nome.'
-              : erro.status === 400
-                ? 'Revise os dados da conta.'
-                : 'Não foi possível salvar a conta. Tente novamente.',
-          ),
+            erro.status === 400
+              ? 'Revise os dados da conta.'
+              : 'Não foi possível salvar a conta. Tente novamente.',
+          );
+        },
       });
   }
 

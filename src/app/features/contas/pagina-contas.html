@@ -164,7 +164,13 @@
               [readonly]="salvando()"
               required
             />
-            <mat-error>Informe o nome da conta.</mat-error>
+            <mat-error data-testid="erro-nome-conta">
+              @if (form.controls.nome.hasError('duplicado')) {
+                Já existe uma conta com este nome.
+              } @else {
+                Informe o nome da conta.
+              }
+            </mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Tipo</mat-label>
