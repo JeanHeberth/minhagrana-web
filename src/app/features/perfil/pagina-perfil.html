@@ -78,7 +78,8 @@
         <p id="requisitos-senha">Use de 8 a 64 caracteres com pelo menos uma letra e um dígito.</p>
         <form
           [formGroup]="formSenha"
-          (ngSubmit)="trocarSenha()"
+          #formularioSenha="ngForm"
+          (ngSubmit)="trocarSenha(formularioSenha)"
           [attr.aria-busy]="trocandoSenha()"
           novalidate
         >

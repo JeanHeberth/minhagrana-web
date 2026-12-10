@@ -151,7 +151,7 @@ describe('MG-47 / T13 Perfil', () => {
     expect(el.textContent).toContain('não coincidem');
   });
 
-  it('troca de senha com 204 limpa o formulário e avisa o sucesso', async () => {
+  it('MG-128: troca de senha com 204 limpa o formulário sem exibir erros de validação', async () => {
     await carregar();
     digitar('input-senha-atual', 'Atual123');
     digitar('input-nova-senha', 'NovaSenha123');
@@ -162,8 +162,12 @@ describe('MG-47 / T13 Perfil', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(q('sucesso-senha')).not.toBeNull();
-    expect(q<HTMLInputElement>('input-senha-atual')?.value).toBe('');
+    expect(q('sucesso-senha')?.textContent).toBe('Senha alterada com sucesso.');
+    for (const id of ['input-senha-atual', 'input-nova-senha', 'input-confirmar-senha']) {
+      expect(q<HTMLInputElement>(id)?.value).toBe('');
+    }
+    const formulario = q('btn-trocar-senha')?.closest('form');
+    expect(formulario?.querySelector('mat-error')).toBeNull();
     expect(auth.atualizarToken).not.toHaveBeenCalled();
   });
 
