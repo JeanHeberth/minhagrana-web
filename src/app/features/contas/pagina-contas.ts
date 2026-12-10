@@ -120,7 +120,7 @@ export class PaginaContas {
     this.editando.set(null);
     this.erroForm.set('');
     this.form.reset({ nome: '', tipo: 'CORRENTE', saldoInicial: '', cor: COR_PADRAO });
-    this.formAberto.set(true);
+    this.abrirForm();
   }
 
   protected abrirEdicao(conta: Conta, origem: MatMenuTrigger): void {
@@ -133,8 +133,7 @@ export class PaginaContas {
       saldoInicial: formatarMoeda(conta.saldoInicial),
       cor: conta.cor?.toLowerCase() ?? COR_PADRAO,
     });
-    this.formAberto.set(true);
-    afterNextRender(() => this.nomeConta()?.nativeElement.focus(), { injector: this.injector });
+    this.abrirForm();
   }
 
   protected fecharForm(): void {
@@ -227,6 +226,11 @@ export class PaginaContas {
         origem.focus();
         if (confirmada) this.excluir(conta);
       });
+  }
+
+  private abrirForm(): void {
+    this.formAberto.set(true);
+    afterNextRender(() => this.nomeConta()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private excluir(conta: Conta): void {
