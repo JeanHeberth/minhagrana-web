@@ -1,0 +1,232 @@
+<section class="contas" data-testid="pagina-contas">
+  <header class="topo">
+    <h1>Contas</h1>
+    <button type="button" matButton="filled" data-testid="btn-nova-conta" (click)="abrirNova()">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      Nova conta
+    </button>
+  </header>
+
+  @if (carregando() && contas().length === 0) {
+    <p role="status" data-testid="contas-carregando">Carregando suas contas…</p>
+  } @else if (erro() && contas().length === 0) {
+    <p class="erro" role="alert" data-testid="erro-contas">Não foi possível carregar as contas.</p>
+    <button
+      type="button"
+      matButton="filled"
+      data-testid="btn-tentar-novamente"
+      (click)="carregar()"
+    >
+      Tentar novamente
+    </button>
+  } @else {
+    <mat-card appearance="outlined" class="total">
+      <mat-card-content>
+        <span class="rotulo">Saldo total</span>
+        <strong data-testid="saldo-total">{{ formatar(saldoTotal()) }}</strong>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-checkbox
+      data-testid="filtro-arquivadas"
+      [checked]="mostrarArquivadas()"
+      (change)="alternarArquivadas($event.checked)"
+    >
+      Mostrar arquivadas
+    </mat-checkbox>
+
+    @if (erroAcao()) {
+      <p class="erro" role="alert" data-testid="erro-acao-conta">{{ erroAcao() }}</p>
+    }
+    @if (conflitoExclusao(); as conta) {
+      <p class="aviso" role="alert" tabindex="-1" data-testid="aviso-conflito-exclusao">
+        A conta {{ conta.nome }} tem lançamentos e não pode ser excluída. Você pode arquivá-la.
+        <button
+          type="button"
+          matButton="outlined"
+          data-testid="btn-arquivar-no-conflito"
+          (click)="arquivarDoConflito()"
+        >
+          Arquivar conta
+        </button>
+      </p>
+    }
+
+    @if (contas().length === 0) {
+      <div class="vazio" data-testid="contas-vazio">
+        <p>
+          @if (mostrarArquivadas()) {
+            Nenhuma conta encontrada.
+          } @else {
+            Você ainda não tem contas. Crie a primeira para acompanhar seu saldo.
+          }
+        </p>
+        <button
+          type="button"
+          matButton="filled"
+          data-testid="btn-nova-conta-vazio"
+          (click)="abrirNova()"
+        >
+          Criar conta
+        </button>
+      </div>
+    } @else {
+      <ul class="lista">
+        @for (conta of contas(); track conta.id) {
+          <li>
+            <mat-card
+              appearance="outlined"
+              [class.arquivada]="conta.arquivada"
+              [attr.data-testid]="'cartao-conta-' + conta.id"
+            >
+              <mat-card-content>
+                <div class="cabecalho">
+                  <span
+                    class="icone"
+                    [style.background]="conta.cor ?? '#12805c'"
+                    aria-hidden="true"
+                  >
+                    <mat-icon>{{ icone(conta.tipo) }}</mat-icon>
+                  </span>
+                  <div>
+                    <h2>{{ conta.nome }}</h2>
+                    <span class="rotulo">{{ rotuloTipo(conta.tipo) }}</span>
+                    @if (conta.arquivada) {
+                      <span class="selo">Arquivada</span>
+                    }
+                  </div>
+                </div>
+                <strong class="saldo" [attr.data-testid]="'saldo-conta-' + conta.id">{{
+                  formatar(conta.saldoAtual)
+                }}</strong>
+                <div class="acoes">
+                  <button
+                    type="button"
+                    matButton
+                    [attr.data-testid]="'btn-editar-' + conta.id"
+                    [attr.aria-label]="'Editar ' + conta.nome"
+                    (click)="abrirEdicao(conta)"
+                  >
+                    Editar
+                  </button>
+                  @if (conta.arquivada) {
+                    <button
+                      type="button"
+                      matButton
+                      [attr.data-testid]="'btn-desarquivar-' + conta.id"
+                      [attr.aria-label]="'Desarquivar ' + conta.nome"
+                      (click)="desarquivar(conta)"
+                    >
+                      Desarquivar
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      matButton
+                      [attr.data-testid]="'btn-arquivar-' + conta.id"
+                      [attr.aria-label]="'Arquivar ' + conta.nome"
+                      (click)="arquivar(conta)"
+                    >
+                      Arquivar
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    matButton
+                    class="perigo"
+                    [attr.data-testid]="'btn-excluir-' + conta.id"
+                    [attr.aria-label]="'Excluir ' + conta.nome"
+                    (click)="pedirExclusao(conta)"
+                  >
+                    Excluir
+                  </button>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (formAberto()) {
+    <mat-card appearance="outlined" data-testid="form-conta">
+      <mat-card-content>
+        <h2>{{ editando() ? 'Editar conta' : 'Nova conta' }}</h2>
+        <form [formGroup]="form" (ngSubmit)="salvar()" [attr.aria-busy]="salvando()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Nome</mat-label>
+            <input
+              matInput
+              formControlName="nome"
+              maxlength="60"
+              data-testid="input-nome-conta"
+              [readonly]="salvando()"
+              required
+            />
+            <mat-error data-testid="erro-nome-conta">
+              @if (form.controls.nome.hasError('duplicado')) {
+                Já existe uma conta com este nome.
+              } @else {
+                Informe o nome da conta.
+              }
+            </mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Tipo</mat-label>
+            <select matNativeControl formControlName="tipo" data-testid="select-tipo-conta">
+              @for (tipo of tipos; track tipo.valor) {
+                <option [value]="tipo.valor">{{ tipo.rotulo }}</option>
+              }
+            </select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Saldo inicial</mat-label>
+            <input
+              matInput
+              inputmode="numeric"
+              autocomplete="off"
+              formControlName="saldoInicial"
+              data-testid="input-saldo-inicial"
+              placeholder="R$ 0,00"
+              aria-describedby="dica-saldo"
+              [readonly]="salvando()"
+              (input)="mascarar($event)"
+              required
+            />
+            <mat-hint id="dica-saldo"
+              >Use "-" no início para saldo negativo (cartão de crédito).</mat-hint
+            >
+            <mat-error>Informe o saldo inicial.</mat-error>
+          </mat-form-field>
+          <label class="cor">
+            <span>Cor</span>
+            <input type="color" formControlName="cor" data-testid="input-cor-conta" />
+          </label>
+          @if (erroForm()) {
+            <p class="erro" role="alert" data-testid="erro-form-conta">{{ erroForm() }}</p>
+          }
+          <div class="acoes">
+            <button
+              type="button"
+              matButton
+              data-testid="btn-cancelar-conta"
+              [disabled]="salvando()"
+              (click)="fecharForm()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              matButton="filled"
+              data-testid="btn-salvar-conta"
+              [disabled]="salvando()"
+            >
+              {{ salvando() ? 'Salvando…' : 'Salvar' }}
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>
