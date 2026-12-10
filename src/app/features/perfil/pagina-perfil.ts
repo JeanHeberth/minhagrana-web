@@ -1,7 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroupDirective,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { ErrorStateMatcher } from '@angular/material/core';
@@ -111,7 +117,7 @@ export class PaginaPerfil {
       });
   }
 
-  protected trocarSenha(): void {
+  protected trocarSenha(formulario: FormGroupDirective): void {
     if (this.trocandoSenha()) return;
     if (this.formSenha.invalid) {
       this.formSenha.markAllAsTouched();
@@ -131,7 +137,7 @@ export class PaginaPerfil {
         next: (resposta) => {
           // Após o MG-101 a API devolve um novo par de tokens e a sessão atual continua.
           if (resposta?.accessToken) this.auth.atualizarToken(resposta.accessToken);
-          this.formSenha.reset();
+          formulario.resetForm();
           this.sucessoSenha.set(true);
         },
         error: (erro: HttpErrorResponse) =>
