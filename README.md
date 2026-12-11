@@ -59,11 +59,20 @@ A API precisa de `AUTH_ORIGENS_PERMITIDAS=http://localhost:4200` e `AUTH_COOKIE_
 Localmente, escolha uma senha qualquer que atenda à regra; não use uma senha real.
 
 ```bash
+bash e2e/ambiente/subir-api.sh   # API em container (imagem do GHCR) com MongoDB descartável
 read -rs E2E_SENHA_QA && export E2E_SENHA_QA
 npm run e2e:massa   # cria qa1@ e qa2@minhagrana.test; pode ser repetido
 npm run e2e
 npm run test:massa  # testes do preparo, sem API
+docker compose -f e2e/ambiente/docker-compose.yml down -v   # descarta a API e o banco
 ```
+
+O smoke do front (casos do MG-30, `e2e/smoke.spec.ts`) roda no job `e2e` do CI, em 1366 px e
+Pixel 7, com o código do próprio PR e a API em container. Se a API não subir, o job falha na etapa
+`Subir a API em container`. O artefato `e2e-smoke` traz o relatório, um print por cenário e o log,
+e só é enviado depois que a varredura confirma que a senha não aparece neles.
+
+A imagem da API é fixada em `e2e/ambiente/docker-compose.yml`; `API_IMAGE` a substitui.
 
 Se `qa1` ou `qa2` já existirem com outra senha, o preparo falha: recrie o banco do ambiente de teste.
 

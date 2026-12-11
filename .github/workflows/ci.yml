@@ -39,3 +39,73 @@ jobs:
 
       - name: Compilar aplicação
         run: npm run build
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.12.0'
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Subir a API em container
+        run: bash e2e/ambiente/subir-api.sh
+
+      # Os dados são sintéticos e a senha deles vem do Secret, só nas etapas que precisam dela.
+      - name: Preparar a massa e executar o smoke (1366 px e Pixel 7)
+        shell: bash
+        env:
+          E2E_SENHA_QA: ${{ secrets.E2E_SENHA_QA }}
+        run: |
+          {
+            npm run e2e:massa
+            npm run e2e -- e2e/smoke.spec.ts
+          } 2>&1 | tee e2e-log.txt
+
+      # TS-005: o artefato só é enviado se a senha não aparecer no código, no log nem nele.
+      - name: Procurar o Secret no código, no log e nos artefatos
+        id: varredura
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          E2E_SENHA_QA: ${{ secrets.E2E_SENHA_QA }}
+        run: |
+          if [[ -z "$E2E_SENHA_QA" ]]; then
+            echo '::error::Secret E2E_SENHA_QA ausente.'
+            exit 1
+          fi
+          if git grep -qIF -e "$E2E_SENHA_QA"; then
+            echo '::error::Valor de E2E_SENHA_QA encontrado no codigo versionado.'
+            exit 1
+          fi
+          echo 'Codigo versionado: nenhuma ocorrencia de E2E_SENHA_QA.'
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e/varrer-segredo.ts \
+            e2e-log.txt playwright-report test-results
+
+      - name: Listar os arquivos do artefato
+        if: ${{ !cancelled() && steps.varredura.outcome == 'success' }}
+        run: find e2e-log.txt playwright-report test-results -type f 2>/dev/null | sort
+
+      - name: Enviar relatório, prints e log
+        if: ${{ !cancelled() && steps.varredura.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-smoke
+          path: |
+            e2e-log.txt
+            playwright-report/
+            test-results/
+          retention-days: 30

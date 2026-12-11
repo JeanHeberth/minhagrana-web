@@ -1,0 +1,37 @@
+# API do E2E em container (MG-107): imagem publicada no GHCR pelo CI do minhagrana-api (MG-105)
+# e MongoDB em replica set. Banco descartável: não há volume nomeado.
+name: minhagrana-e2e
+
+services:
+  mongo:
+    image: mongo:8
+    command: ['--replSet', 'rs0', '--bind_ip_all']
+    healthcheck:
+      test: >
+        mongosh --quiet --eval "try { rs.status().ok } catch (e) {
+        rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}).ok }"
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+  api:
+    # Versão fixada por commit e digest. Para atualizar, veja o README do minhagrana-api.
+    image: ${API_IMAGE:-ghcr.io/jeanheberth/minhagrana-api:sha-e5b874d09cb7@sha256:bdb9fe84a4c8dbcaf880b9a0b7e44833a288ffeae27ed76326593047ce426417}
+    platform: linux/amd64
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${API_PORT:-8089}:8089'
+    environment:
+      MONGO_URI_NUVEM: mongodb://mongo:27017
+      SERVER_PORT: 8089
+      AUTH_COOKIE_SEGURO: 'false'
+      AUTH_ORIGENS_PERMITIDAS: ${E2E_BASE_URL:-http://localhost:4200}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:8089/actuator/health | grep -q UP']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
