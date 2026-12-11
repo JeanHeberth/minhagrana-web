@@ -101,7 +101,7 @@ test.describe('MG-107 / Smoke do MG-30', () => {
     await new LoginPage(page).entrar(qa1.email);
 
     await aplicacao.abrir('/nao-existe');
-    await expect(naoEncontrada.conteudo()).toContainText('Texto quebrado de propósito (MG-107 TS-002)');
+    await expect(naoEncontrada.conteudo()).toContainText('Página não encontrada.');
     await expect(naoEncontrada.linkInicio()).toHaveText('Voltar ao início');
     await aplicacao.anexarPrint(test.info(), 'pagina-404');
 
