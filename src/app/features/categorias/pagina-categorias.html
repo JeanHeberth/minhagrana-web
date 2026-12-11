@@ -1,0 +1,297 @@
+<section class="categorias" data-testid="pagina-categorias">
+  <header class="topo">
+    <h1>Categorias</h1>
+    <button
+      #botaoNova
+      type="button"
+      matButton="filled"
+      data-testid="btn-nova-categoria"
+      (click)="abrirNova(botaoNova)"
+    >
+      <mat-icon aria-hidden="true">add</mat-icon>
+      Nova categoria
+    </button>
+  </header>
+
+  @if (carregando() && categorias().length === 0) {
+    <p role="status" data-testid="categorias-carregando">Carregando suas categorias…</p>
+  } @else if (erro() && categorias().length === 0) {
+    <p class="erro" role="alert" data-testid="erro-categorias">
+      Não foi possível carregar as categorias.
+    </p>
+    <button
+      type="button"
+      matButton="filled"
+      class="tentar"
+      data-testid="btn-tentar-novamente"
+      (click)="carregar()"
+    >
+      Tentar novamente
+    </button>
+  } @else {
+    <nav mat-tab-nav-bar [tabPanel]="painel" [mat-stretch-tabs]="false" aria-label="Tipo">
+      @for (item of abas; track item.tipo) {
+        <button
+          type="button"
+          mat-tab-link
+          [class.despesa]="item.tipo === 'DESPESA'"
+          [active]="aba() === item.tipo"
+          [attr.data-testid]="item.id"
+          (click)="aba.set(item.tipo)"
+        >
+          {{ item.rotulo }} ({{ total(item.tipo) }})
+        </button>
+      }
+    </nav>
+
+    <mat-tab-nav-panel #painel>
+      <mat-checkbox
+        data-testid="toggle-mostrar-inativas"
+        [checked]="mostrarInativas()"
+        (change)="alternarInativas($event.checked)"
+      >
+        Mostrar inativas
+      </mat-checkbox>
+      @if (erro()) {
+        <div class="falha-lista">
+          <p class="erro" role="alert" data-testid="erro-lista-categorias">
+            Não foi possível atualizar a lista de categorias.
+          </p>
+          <button
+            type="button"
+            matButton="outlined"
+            data-testid="btn-tentar-novamente"
+            (click)="carregar()"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      }
+      @if (erroAcao()) {
+        <p class="erro" role="alert" data-testid="erro-acao-categoria">{{ erroAcao() }}</p>
+      }
+      @if (conflitoExclusao(); as categoria) {
+        <p class="aviso" role="alert" data-testid="aviso-conflito-exclusao">
+          A categoria {{ categoria.nome }} tem lançamentos e não pode ser excluída.
+          @if (categoria.ativa) {
+            Você pode desativá-la.
+            <button
+              type="button"
+              matButton="outlined"
+              data-testid="btn-desativar-no-conflito"
+              (click)="desativar(categoria)"
+            >
+              Desativar categoria
+            </button>
+          }
+        </p>
+      }
+
+      @if (visiveis().length === 0) {
+        <p data-testid="categorias-vazio">Nenhuma categoria neste tipo.</p>
+      } @else {
+        <ul class="lista">
+          @for (categoria of visiveis(); track categoria.id) {
+            <li [attr.data-testid]="'categoria-' + categoria.id">
+              <span class="icone" [style.background]="categoria.cor" aria-hidden="true">
+                @if (categoria.icone) {
+                  <mat-icon fontSet="material-symbols-outlined">{{ categoria.icone }}</mat-icon>
+                }
+              </span>
+              <h2>{{ categoria.nome }}</h2>
+              @if (!categoria.ativa) {
+                <span class="selo">Inativa</span>
+              }
+              @if (categoria.padrao) {
+                <span class="selo">Padrão</span>
+              } @else if (celular()) {
+                <button
+                  #botaoMenu="matMenuTrigger"
+                  type="button"
+                  matIconButton
+                  class="acoes"
+                  [matMenuTriggerFor]="menu"
+                  [attr.aria-label]="'Ações de ' + categoria.nome"
+                  [attr.data-testid]="'btn-menu-categoria-' + categoria.id"
+                >
+                  <mat-icon aria-hidden="true">more_vert</mat-icon>
+                </button>
+                <mat-menu #menu="matMenu" [aria-label]="'Ações de ' + categoria.nome">
+                  <ng-template matMenuContent>
+                    <button
+                      type="button"
+                      mat-menu-item
+                      [attr.data-testid]="'btn-editar-categoria-' + categoria.id"
+                      (click)="abrirEdicao(categoria, botaoMenu)"
+                    >
+                      Editar
+                    </button>
+                    @if (categoria.ativa) {
+                      <button
+                        type="button"
+                        mat-menu-item
+                        [attr.data-testid]="'btn-desativar-categoria-' + categoria.id"
+                        (click)="desativar(categoria)"
+                      >
+                        Desativar
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        mat-menu-item
+                        [attr.data-testid]="'btn-reativar-categoria-' + categoria.id"
+                        (click)="reativar(categoria)"
+                      >
+                        Reativar
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      mat-menu-item
+                      [attr.data-testid]="'btn-excluir-categoria-' + categoria.id"
+                      (click)="pedirExclusao(categoria, botaoMenu)"
+                    >
+                      Excluir
+                    </button>
+                  </ng-template>
+                </mat-menu>
+              } @else {
+                <span class="acoes">
+                  <button
+                    #botaoEditar
+                    type="button"
+                    matButton
+                    [attr.aria-label]="'Editar ' + categoria.nome"
+                    [attr.data-testid]="'btn-editar-categoria-' + categoria.id"
+                    (click)="abrirEdicao(categoria, botaoEditar)"
+                  >
+                    Editar
+                  </button>
+                  @if (categoria.ativa) {
+                    <button
+                      type="button"
+                      matButton
+                      [attr.aria-label]="'Desativar ' + categoria.nome"
+                      [attr.data-testid]="'btn-desativar-categoria-' + categoria.id"
+                      (click)="desativar(categoria)"
+                    >
+                      Desativar
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      matButton
+                      [attr.aria-label]="'Reativar ' + categoria.nome"
+                      [attr.data-testid]="'btn-reativar-categoria-' + categoria.id"
+                      (click)="reativar(categoria)"
+                    >
+                      Reativar
+                    </button>
+                  }
+                  <button
+                    #botaoExcluir
+                    type="button"
+                    matButton
+                    [attr.aria-label]="'Excluir ' + categoria.nome"
+                    [attr.data-testid]="'btn-excluir-categoria-' + categoria.id"
+                    (click)="pedirExclusao(categoria, botaoExcluir)"
+                  >
+                    Excluir
+                  </button>
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      }
+      <p class="nota">
+        Categorias padrão não podem ser editadas nem excluídas. Uma categoria com lançamentos só
+        pode ser desativada.
+      </p>
+    </mat-tab-nav-panel>
+  }
+
+  @if (formAberto()) {
+    <mat-card appearance="outlined" data-testid="form-categoria">
+      <mat-card-content>
+        <h2>{{ editando() ? 'Editar categoria' : 'Nova categoria' }}</h2>
+        <form [formGroup]="form" (ngSubmit)="salvar()" [attr.aria-busy]="salvando()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Nome</mat-label>
+            <input
+              #campoNome
+              matInput
+              formControlName="nome"
+              maxlength="40"
+              data-testid="input-nome-categoria"
+              [readonly]="salvando()"
+              required
+            />
+            <mat-error data-testid="erro-nome-categoria">
+              @if (form.controls.nome.hasError('duplicado')) {
+                Já existe uma categoria com este nome neste tipo.
+              } @else {
+                Informe o nome da categoria.
+              }
+            </mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Tipo</mat-label>
+            <select matNativeControl formControlName="tipo" data-testid="select-tipo-categoria">
+              @for (item of abas; track item.tipo) {
+                <option [value]="item.tipo">{{ item.opcao }}</option>
+              }
+            </select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Ícone (opcional)</mat-label>
+            <select matNativeControl formControlName="icone" data-testid="select-icone-categoria">
+              <option value="" data-testid="opcao-icone-nenhum">Sem ícone</option>
+              @for (icone of icones(); track icone) {
+                <option [value]="icone" [attr.data-testid]="'opcao-icone-' + icone">
+                  {{ icone }}
+                </option>
+              }
+            </select>
+            @if (form.controls.icone.value) {
+              <mat-icon
+                matSuffix
+                fontSet="material-symbols-outlined"
+                class="previa"
+                aria-hidden="true"
+              >
+                {{ form.controls.icone.value }}
+              </mat-icon>
+            }
+          </mat-form-field>
+          <label class="cor">
+            <span>Cor</span>
+            <input type="color" formControlName="cor" data-testid="input-cor-categoria" />
+          </label>
+          @if (erroForm()) {
+            <p class="erro" role="alert" data-testid="erro-form-categoria">{{ erroForm() }}</p>
+          }
+          <div class="botoes">
+            <button
+              type="button"
+              matButton
+              data-testid="btn-cancelar-categoria"
+              [disabled]="salvando()"
+              (click)="fecharForm()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              matButton="filled"
+              data-testid="btn-salvar-categoria"
+              [disabled]="salvando()"
+            >
+              {{ salvando() ? 'Salvando…' : 'Salvar' }}
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>
