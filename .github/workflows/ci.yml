@@ -59,7 +59,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Instalar o navegador do Playwright
-        run: npx playwright install --with-deps chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Subir a API em container
         run: bash e2e/ambiente/subir-api.sh

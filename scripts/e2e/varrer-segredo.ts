@@ -23,7 +23,8 @@ function formas(senha: string): Buffer[] {
     senha,
     JSON.stringify(senha).slice(1, -1),
     encodeURIComponent(senha),
-    Buffer.from(senha).toString('base64').replace(/=+$/, ''),
+    // Sem o preenchimento "=" do final.
+    Buffer.from(senha).toString('base64').split('=')[0],
   ];
   return [...new Set(variantes)].map((v) => Buffer.from(v));
 }
@@ -33,7 +34,7 @@ function conteudoDoZip(zip: Buffer): Buffer {
   try {
     const arquivo = join(pasta, 'dados.zip');
     writeFileSync(arquivo, zip);
-    return execFileSync('unzip', ['-p', arquivo], { maxBuffer: 512 * 1024 * 1024 });
+    return execFileSync('/usr/bin/unzip', ['-p', arquivo], { maxBuffer: 512 * 1024 * 1024 });
   } finally {
     rmSync(pasta, { recursive: true, force: true });
   }
