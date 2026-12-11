@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Pré-requisito: a API no ar (API_BASE_URL, padrão http://localhost:8089) com
  * AUTH_ORIGENS_PERMITIDAS=http://localhost:4200 e AUTH_COOKIE_SEGURO=false.
  * O front sobe sozinho com ng serve, ou é reaproveitado se já estiver em E2E_BASE_URL.
+ * Exige E2E_SENHA_QA. A massa fixa (qa1 e qa2) é criada com `npm run e2e:massa`.
  */
 const baseURL = process.env['E2E_BASE_URL'] ?? 'http://localhost:4200';
 const channel = process.env['E2E_CHANNEL'];
@@ -20,7 +21,8 @@ export default defineConfig({
     baseURL,
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
-    trace: 'retain-on-failure',
+    // O trace grava o que foi digitado e enviado (inclusive a senha): nunca no CI.
+    trace: process.env['CI'] ? 'off' : 'retain-on-failure',
     screenshot: 'only-on-failure',
     ...(channel ? { channel } : {}),
   },
