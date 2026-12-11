@@ -62,6 +62,8 @@ jobs:
         run: ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Subir a API em container
+        env:
+          API_IMAGE: ghcr.io/jeanheberth/minhagrana-api:inexistente-mg107-ts004
         run: bash e2e/ambiente/subir-api.sh
 
       # Os dados são sintéticos e a senha deles vem do Secret, só nas etapas que precisam dela.
