@@ -1,11 +1,10 @@
 import { APIRequestContext, expect } from '@playwright/test';
 import { randomInt } from 'node:crypto';
+import { apiBaseUrl, senhaQa } from './configuracao';
 
 /** Raiz da API sem /api/v1, como http://localhost:8089. */
-export const API_BASE_URL = process.env['API_BASE_URL'] ?? 'http://localhost:8089';
+export const API_BASE_URL = apiBaseUrl();
 const v1 = `${API_BASE_URL}/api/v1`;
-
-export const SENHA_QA = 'Senha@QA2026';
 
 export type TipoConta = 'CORRENTE' | 'POUPANCA' | 'CARTEIRA' | 'CARTAO_CREDITO' | 'INVESTIMENTO';
 
@@ -36,11 +35,11 @@ export class ApiQa {
     const sufixo = `${Date.now()}-${randomInt(1e6)}`;
     const api = new ApiQa(request, `qa-e2e-${sufixo}@minhagrana.test`);
     const cadastro = await request.post(`${v1}/auth/cadastro`, {
-      data: { nome: 'QA E2E', email: api.email, senha: SENHA_QA },
+      data: { nome: 'QA E2E', email: api.email, senha: senhaQa() },
     });
     expect(cadastro.status(), await cadastro.text()).toBe(201);
     const login = await request.post(`${v1}/auth/login`, {
-      data: { email: api.email, senha: SENHA_QA },
+      data: { email: api.email, senha: senhaQa() },
     });
     expect(login.status(), await login.text()).toBe(200);
     api.token = (await login.json()).accessToken;
@@ -105,7 +104,7 @@ export class ApiQa {
   async excluirUsuario() {
     await this.request.delete(`${v1}/usuarios/me`, {
       headers: this.headers,
-      data: { senha: SENHA_QA },
+      data: { senha: senhaQa() },
     });
   }
 }

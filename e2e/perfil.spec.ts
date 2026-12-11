@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { API_BASE_URL, SENHA_QA } from './support/api-qa';
+import { API_BASE_URL } from './support/api-qa';
 
 test('MG-128 limpa os campos e os erros de validação após trocar a senha', async ({
   page,
   baseURL,
 }) => {
-  const novaSenha = 'NovaSenha@QA2026';
+  // Valores fictícios: a API é simulada neste teste.
+  const senhaAnterior = 'SenhaSimulada@1';
+  const novaSenha = 'NovaSenhaSimulada@1';
   const rotasApi = (url: URL, caminho: string) =>
     url.href === `${API_BASE_URL}/api/v1${caminho}` ||
     url.href === new URL(`/api/v1${caminho}`, baseURL).href;
@@ -39,7 +41,7 @@ test('MG-128 limpa os campos e os erros de validação após trocar a senha', as
   await expect(senhaAtual).toHaveAccessibleName('Senha atual');
   await expect(novaSenhaInput).toHaveAccessibleName('Nova senha');
   await expect(confirmarSenha).toHaveAccessibleName('Confirmar nova senha');
-  await senhaAtual.fill(SENHA_QA);
+  await senhaAtual.fill(senhaAnterior);
   await novaSenhaInput.fill(novaSenha);
   await confirmarSenha.fill(novaSenha);
 
@@ -55,7 +57,7 @@ test('MG-128 limpa os campos e os erros de validação após trocar a senha', as
     trocarSenha.press('Enter'),
   ]);
   expect(troca.status()).toBe(204);
-  expect(troca.request().postDataJSON()).toEqual({ senhaAtual: SENHA_QA, novaSenha });
+  expect(troca.request().postDataJSON()).toEqual({ senhaAtual: senhaAnterior, novaSenha });
 
   const sucesso = page.getByTestId('sucesso-senha');
   await expect(sucesso).toHaveRole('status');
