@@ -254,6 +254,42 @@ describe('MG-55 / T10 Categorias', () => {
     expect(q('erro-nome-categoria')?.textContent).toContain('Já existe uma categoria');
   });
 
+  function escolherTipo(valor: string) {
+    const tipo = q<HTMLSelectElement>('select-tipo-categoria')!;
+    tipo.value = valor;
+    tipo.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it.each([
+    { acao: 'criação', botao: 'btn-nova-categoria', method: 'POST', url: base },
+    { acao: 'edição', botao: 'btn-editar-categoria-c2', method: 'PUT', url: `${base}/c2` },
+  ])(
+    'limpa o nome repetido ao trocar o tipo e reenvia na $acao',
+    async ({ botao, method, url }) => {
+      montar();
+      await carregar();
+      clicar(botao);
+      digitar('input-nome-categoria', 'Mercado');
+      await salvar();
+      http.expectOne({ method, url }).flush(null, problema(409));
+      await atualizar();
+      expect(q('erro-nome-categoria')).not.toBeNull();
+
+      escolherTipo('RECEITA');
+      await atualizar();
+      expect(q('erro-nome-categoria')).toBeNull();
+      await salvar();
+
+      const req = http.expectOne({ method, url });
+      expect(req.request.body).toMatchObject({ nome: 'Mercado', tipo: 'RECEITA' });
+      req.flush({});
+      await atualizar();
+      await carregar();
+      expect(q('form-categoria')).toBeNull();
+    },
+  );
+
   it('edita a personalizada e mostra o motivo da API no 409 com troca de tipo', async () => {
     montar();
     await carregar();

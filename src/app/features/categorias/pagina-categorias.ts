@@ -130,6 +130,10 @@ export class PaginaCategorias {
   });
 
   constructor() {
+    // O nome repetido vale só para o tipo enviado: trocar o tipo revalida o campo.
+    this.form.controls.tipo.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.form.controls.nome.updateValueAndValidity());
     this.carregar();
   }
 
