@@ -44,15 +44,34 @@ To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use th
 ng test
 ```
 
-## Running end-to-end tests
+## Testes E2E
 
-For end-to-end (e2e) testing, run:
+Os testes usam a API no ar e dados exclusivamente sintéticos.
+
+| Variável | Obrigatória | Uso |
+|---|---|---|
+| `E2E_SENHA_QA` | sim | Senha dos usuários sintéticos (8 a 64 caracteres, com letra e número). No CI vem do GitHub Secret de mesmo nome. |
+| `API_BASE_URL` | não | Raiz da API sem `/api/v1`. Padrão `http://localhost:8089`. |
+| `E2E_BASE_URL` | não | Endereço do front. Padrão `http://localhost:4200`. |
+| `E2E_CHANNEL` | não | `chrome` usa o Chrome instalado em vez do Chromium do Playwright. |
+
+A API precisa de `AUTH_ORIGENS_PERMITIDAS=http://localhost:4200` e `AUTH_COOKIE_SEGURO=false`.
+Localmente, escolha uma senha qualquer que atenda à regra; não use uma senha real.
 
 ```bash
-ng e2e
+read -rs E2E_SENHA_QA && export E2E_SENHA_QA
+npm run e2e:massa   # cria qa1@ e qa2@minhagrana.test; pode ser repetido
+npm run e2e
+npm run test:massa  # testes do preparo, sem API
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Se `qa1` ou `qa2` já existirem com outra senha, o preparo falha: recrie o banco do ambiente de teste.
+
+Para a senha não parar em logs e artefatos:
+
+- no CI (`CI=true`) o trace do Playwright fica desligado, porque grava o que foi digitado e enviado;
+- campos de senha são preenchidos com `preencherSegredo` (`e2e/support/segredo.ts`), não com `fill()`;
+- o `LoginPage` limpa o campo quando o login falha, antes do retrato da página.
 
 ## Additional Resources
 
