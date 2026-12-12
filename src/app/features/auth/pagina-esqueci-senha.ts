@@ -2,17 +2,17 @@ import { Component, DestroyRef, ElementRef, afterNextRender, inject, signal } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from './auth-service';
+import { PainelMarca } from './painel-marca';
 
 @Component({
   selector: 'app-pagina-esqueci-senha',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatInputModule],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatInputModule, PainelMarca],
   templateUrl: './pagina-esqueci-senha.html',
-  styleUrls: ['./pagina-cadastro.scss', './pagina-login.scss'],
+  styleUrl: './pagina-cadastro.scss',
 })
 export class PaginaEsqueciSenha {
   private readonly auth = inject(AuthService);

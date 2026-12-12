@@ -1,30 +1,74 @@
+// Layout compartilhado das telas de autenticação (T01 a T04): painel da marca + formulário.
+:host {
+  display: block;
+}
+
 main {
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 620px) 1fr;
   min-block-size: 100dvh;
-  box-sizing: border-box;
+  background: #f5f8f6;
+}
+
+.area-formulario {
+  display: grid;
+  place-items: center;
   padding: 1rem;
-}
-
-mat-card {
-  inline-size: min(100%, 30rem);
   min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
-mat-card-content {
-  padding: 1.5rem;
+.cartao {
+  box-sizing: border-box;
+  inline-size: min(100%, 26.25rem);
+  min-inline-size: 0;
+  padding: 2rem;
+  border: 1px solid #dfe5e2;
+  border-radius: 1rem;
+  background: #fff;
+  color: #1f2933;
+  overflow-wrap: anywhere;
+  --mat-button-filled-container-shape: 10px;
+  --mat-button-filled-container-height: 44px;
+  --mat-button-filled-label-text-weight: 600;
+}
+
+// Marca exibida só no celular (no desktop ela fica no painel verde).
+.logo {
+  display: none;
+  align-items: center;
+  gap: 0.625rem;
+  margin-block-end: 1rem;
+  color: #0b3d2e;
+  font-size: 1.125rem;
+  font-weight: 700;
+
+  span {
+    display: grid;
+    place-items: center;
+    padding: 0.3125rem 0.5625rem;
+    border-radius: 0.5rem;
+    background: #12805c;
+    color: #fff;
+  }
 }
 
 h1 {
-  font-size: var(--mat-sys-headline-medium-size);
-  line-height: var(--mat-sys-headline-medium-line-height);
-  margin: 0 0 1.5rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+
+  // O título recebe foco programático ao abrir a tela; sem contorno, pois não é interativo.
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
 }
 
 form {
   display: grid;
   gap: 1rem;
+  margin-block-start: 1rem;
 }
 
 mat-form-field {
@@ -33,13 +77,66 @@ mat-form-field {
 
 p {
   margin: 0;
-  font: var(--mat-sys-body-medium);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.apoio {
+  color: #5b6b64;
+}
+
+.dica {
+  color: #5b6b64;
+  font-size: 0.8125rem;
 }
 
 .erro {
   color: var(--mat-sys-error);
 }
 
-a {
+.link {
+  color: #12805c;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.rodape {
   margin-block-start: 1rem;
+  text-align: center;
+  color: #12805c;
+  font-size: 0.8125rem;
+  font-weight: 500;
+
+  .link {
+    font-weight: 500;
+  }
+}
+
+@media (max-width: 839.98px) {
+  main {
+    display: block;
+    background: #fff;
+  }
+
+  .area-formulario {
+    display: block;
+    padding: 4.5rem 1.5rem 1.5rem;
+  }
+
+  .cartao {
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .logo {
+    display: flex;
+    margin-block-end: 2rem;
+  }
 }
