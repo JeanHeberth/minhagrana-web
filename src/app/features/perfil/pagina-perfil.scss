@@ -7,42 +7,69 @@
 h1 {
   margin: 0;
   font: var(--mat-sys-headline-medium);
+  font-weight: 700;
 }
 
 h2 {
-  margin: 0 0 1rem;
-  font: var(--mat-sys-title-large);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1f2933;
+}
+
+/* Painéis brancos com borda e cantos do frame T13 */
+.painel {
+  --mat-card-outlined-container-color: #fff;
+  --mat-card-outlined-outline-color: #dfe5e2;
+  --mat-card-outlined-container-shape: 12px;
+  background: #fff;
+  border: 1px solid #dfe5e2;
+  border-radius: 12px;
 }
 
 mat-card-content {
-  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
 }
 
 form {
   display: grid;
   gap: 1rem;
+  /* o rótulo flutuante do primeiro campo sai 8px acima da caixa: reserva espaço */
+  padding-block-start: 0.5rem;
 }
 
 p {
   margin: 0;
   font: var(--mat-sys-body-medium);
+  color: #5b6b64;
 }
 
 .erro {
   color: var(--mat-sys-error);
 }
 
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .zona-perigo {
-  border-color: var(--mat-sys-error);
+  --mat-card-outlined-outline-color: #c62828;
+  border-color: #c62828;
 
   mat-card-content {
-    display: grid;
-    gap: 1rem;
     justify-items: start;
+  }
+
+  .aviso {
+    font-size: 0.8125rem;
   }
 }
 
 .perigo {
-  --mat-button-outlined-label-text-color: var(--mat-sys-error);
-  --mat-button-outlined-outline-color: var(--mat-sys-error);
+  --mat-button-filled-container-color: #c62828;
+  --mat-button-filled-label-text-color: #fff;
 }

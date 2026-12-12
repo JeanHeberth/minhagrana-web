@@ -14,7 +14,7 @@
       Tentar novamente
     </button>
   } @else if (perfil.usuario(); as usuario) {
-    <mat-card appearance="outlined">
+    <mat-card appearance="outlined" class="painel">
       <mat-card-content>
         <h2>Dados pessoais</h2>
         <form
@@ -60,19 +60,21 @@
           @if (sucessoNome()) {
             <p role="status" data-testid="sucesso-nome">Nome atualizado.</p>
           }
-          <button
-            type="submit"
-            matButton="filled"
-            data-testid="btn-salvar-nome"
-            [disabled]="salvandoNome()"
-          >
-            {{ salvandoNome() ? 'Salvando…' : 'Salvar' }}
-          </button>
+          <div class="acoes">
+            <button
+              type="submit"
+              matButton="filled"
+              data-testid="btn-salvar-nome"
+              [disabled]="salvandoNome()"
+            >
+              {{ salvandoNome() ? 'Salvando…' : 'Salvar' }}
+            </button>
+          </div>
         </form>
       </mat-card-content>
     </mat-card>
 
-    <mat-card appearance="outlined">
+    <mat-card appearance="outlined" class="painel">
       <mat-card-content>
         <h2>Trocar senha</h2>
         <p id="requisitos-senha">Use de 8 a 64 caracteres com pelo menos uma letra e um dígito.</p>
@@ -144,30 +146,35 @@
           @if (sucessoSenha()) {
             <p role="status" data-testid="sucesso-senha">Senha alterada com sucesso.</p>
           }
-          <button
-            type="submit"
-            matButton="filled"
-            data-testid="btn-trocar-senha"
-            [disabled]="trocandoSenha()"
-          >
-            {{ trocandoSenha() ? 'Salvando…' : 'Trocar senha' }}
-          </button>
+          <div class="acoes">
+            <button
+              type="submit"
+              matButton="outlined"
+              data-testid="btn-trocar-senha"
+              [disabled]="trocandoSenha()"
+            >
+              {{ trocandoSenha() ? 'Salvando…' : 'Trocar senha' }}
+            </button>
+          </div>
         </form>
       </mat-card-content>
     </mat-card>
 
-    <mat-card appearance="outlined" class="zona-perigo" data-testid="zona-perigo">
+    <mat-card appearance="outlined" class="painel zona-perigo" data-testid="zona-perigo">
       <mat-card-content>
         <h2>Zona de perigo</h2>
-        <p>Excluir a conta apaga todos os seus dados de forma definitiva.</p>
+        <p class="aviso">
+          Excluir a conta apaga todos os seus dados: contas, lançamentos, categorias e orçamentos.
+          Não dá para desfazer. Você vai precisar digitar sua senha para confirmar.
+        </p>
         <button
           type="button"
-          matButton="outlined"
+          matButton="filled"
           class="perigo"
           data-testid="btn-excluir-conta"
           (click)="excluirConta()"
         >
-          Excluir conta
+          Excluir minha conta
         </button>
       </mat-card-content>
     </mat-card>
