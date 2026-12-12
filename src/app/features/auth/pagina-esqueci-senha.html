@@ -1,9 +1,12 @@
-<main data-testid="pagina-esqueci-senha">
-  <mat-card appearance="outlined">
-    <mat-card-content>
+<main data-testid="pagina-esqueci-senha" class="auth">
+  <app-painel-marca />
+  <div class="area-formulario">
+    <section class="cartao">
       <p class="logo"><span aria-hidden="true">M</span> MinhaGrana</p>
       <h1 tabindex="-1">Esqueci a senha</h1>
-      <p>Informe o e-mail da sua conta para solicitar um link de recuperação.</p>
+      <p class="apoio">
+        Informe seu e-mail. Se ele estiver cadastrado, enviaremos um link para criar uma nova senha.
+      </p>
 
       <form [formGroup]="form" (ngSubmit)="enviar()" [attr.aria-busy]="enviando()" novalidate>
         <mat-form-field appearance="outline">
@@ -43,7 +46,9 @@
           Não foi possível solicitar o link. Tente novamente.
         </p>
       }
-      <a matButton routerLink="/login" data-testid="link-voltar-login">Voltar ao login</a>
-    </mat-card-content>
-  </mat-card>
+      <p class="rodape">
+        <a class="link" routerLink="/login" data-testid="link-voltar-login">Voltar para o login</a>
+      </p>
+    </section>
+  </div>
 </main>

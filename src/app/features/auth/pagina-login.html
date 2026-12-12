@@ -1,8 +1,10 @@
-<main data-testid="pagina-login">
-  <mat-card appearance="outlined">
-    <mat-card-content>
+<main data-testid="pagina-login" class="auth">
+  <app-painel-marca />
+  <div class="area-formulario">
+    <section class="cartao">
       <p class="logo"><span aria-hidden="true">M</span> MinhaGrana</p>
-      <h1 tabindex="-1">Login</h1>
+      <h1 tabindex="-1">Entrar</h1>
+      <p class="apoio">Acesse sua conta para continuar.</p>
       @if (avisoSucesso; as aviso) {
         <p role="status" tabindex="-1" [attr.data-testid]="aviso.id">{{ aviso.mensagem }}</p>
       }
@@ -54,6 +56,10 @@
           <mat-error>Informe a senha.</mat-error>
         </mat-form-field>
 
+        <a class="link" routerLink="/esqueci-senha" data-testid="link-esqueci-senha"
+          >Esqueci a senha</a
+        >
+
         @if (erroGeral()) {
           <p class="erro" role="alert" data-testid="erro-login">{{ erroGeral() }}</p>
         }
@@ -61,8 +67,10 @@
           {{ enviando() ? 'Entrando…' : 'Entrar' }}
         </button>
       </form>
-      <a matButton routerLink="/esqueci-senha" data-testid="link-esqueci-senha">Esqueci a senha</a>
-      <a matButton routerLink="/cadastro" data-testid="link-criar-conta">Criar conta</a>
-    </mat-card-content>
-  </mat-card>
+      <p class="rodape">
+        Não tem conta?
+        <a class="link" routerLink="/cadastro" data-testid="link-criar-conta">Criar conta</a>
+      </p>
+    </section>
+  </div>
 </main>

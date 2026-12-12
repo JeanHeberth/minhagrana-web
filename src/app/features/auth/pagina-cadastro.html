@@ -1,7 +1,10 @@
-<main data-testid="pagina-cadastro">
-  <mat-card appearance="outlined">
-    <mat-card-content>
+<main data-testid="pagina-cadastro" class="auth">
+  <app-painel-marca />
+  <div class="area-formulario">
+    <section class="cartao">
+      <p class="logo"><span aria-hidden="true">M</span> MinhaGrana</p>
       <h1>Criar conta</h1>
+      <p class="apoio">Leva menos de um minuto.</p>
       <form [formGroup]="form" (ngSubmit)="enviar()" [attr.aria-busy]="enviando()" novalidate>
         <mat-form-field appearance="outline">
           <mat-label>Nome</mat-label>
@@ -30,10 +33,6 @@
           <mat-error data-testid="erro-email">{{ mensagem('email') }}</mat-error>
         </mat-form-field>
 
-        <p id="regras-senha" data-testid="regras-senha">
-          Use de 8 a 64 caracteres, com pelo menos uma letra de A a Z (maiúscula ou minúscula) e um
-          dígito.
-        </p>
         <mat-form-field appearance="outline">
           <mat-label>Senha</mat-label>
           <input
@@ -86,6 +85,11 @@
           <mat-error data-testid="erro-confirmar-senha">{{ mensagem('confirmarSenha') }}</mat-error>
         </mat-form-field>
 
+        <p class="dica" id="regras-senha" data-testid="regras-senha">
+          Use de 8 a 64 caracteres, com pelo menos uma letra de A a Z (maiúscula ou minúscula) e um
+          dígito.
+        </p>
+
         @if (erroGeral()) {
           <p class="erro" role="alert" data-testid="erro-cadastro">{{ erroGeral() }}</p>
         }
@@ -98,7 +102,10 @@
           {{ enviando() ? 'Criando conta…' : 'Criar conta' }}
         </button>
       </form>
-      <a matButton routerLink="/login" data-testid="link-login">Ir para o login</a>
-    </mat-card-content>
-  </mat-card>
+      <p class="rodape">
+        Já tem conta?
+        <a class="link" routerLink="/login" data-testid="link-login">Entrar</a>
+      </p>
+    </section>
+  </div>
 </main>

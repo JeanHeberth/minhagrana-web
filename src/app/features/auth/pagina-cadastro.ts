@@ -3,12 +3,12 @@ import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { CadastroApi, DadosCadastro } from './cadastro-api';
+import { PainelMarca } from './painel-marca';
 
 interface ProblemaCadastro {
   detail?: string;
@@ -40,7 +40,7 @@ const camposApi: readonly (keyof DadosCadastro)[] = ['nome', 'email', 'senha'];
 
 @Component({
   selector: 'app-pagina-cadastro',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatInputModule],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatInputModule, PainelMarca],
   templateUrl: './pagina-cadastro.html',
   styleUrl: './pagina-cadastro.scss',
 })
