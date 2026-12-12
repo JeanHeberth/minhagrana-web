@@ -3,17 +3,17 @@ import { Component, DestroyRef, ElementRef, afterNextRender, inject, signal } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from './auth-service';
+import { PainelMarca } from './painel-marca';
 
 @Component({
   selector: 'app-pagina-login',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatInputModule],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatInputModule, PainelMarca],
   templateUrl: './pagina-login.html',
-  styleUrls: ['./pagina-cadastro.scss', './pagina-login.scss'],
+  styleUrl: './pagina-cadastro.scss',
 })
 export class PaginaLogin {
   private readonly router = inject(Router);

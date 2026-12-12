@@ -11,18 +11,18 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, map } from 'rxjs';
 import { AuthService } from './auth-service';
+import { PainelMarca } from './painel-marca';
 
 @Component({
   selector: 'app-pagina-redefinir-senha',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatInputModule],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatInputModule, PainelMarca],
   templateUrl: './pagina-redefinir-senha.html',
-  styleUrls: ['./pagina-cadastro.scss', './pagina-login.scss'],
+  styleUrl: './pagina-cadastro.scss',
 })
 export class PaginaRedefinirSenha {
   private readonly auth = inject(AuthService);
