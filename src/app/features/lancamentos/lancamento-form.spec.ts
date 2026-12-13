@@ -326,6 +326,17 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     expect(q('aba-receita')!.className).not.toContain('mat-button-toggle-checked');
   });
 
+  it('MG-142 / TS-017 (MG-144) o controle segmentado não encolhe em altura curta', () => {
+    const grupo = q('grupo-tipo-lancamento')!;
+    const estilo = getComputedStyle(grupo);
+    expect(estilo.flexShrink).toBe('0');
+    expect(parseFloat(estilo.minHeight)).toBeGreaterThanOrEqual(40);
+    const conteudo = getComputedStyle(
+      q('dialogo-lancamento')!.querySelector('mat-dialog-content')!,
+    );
+    expect(conteudo.gridAutoRows).toBe('max-content');
+  });
+
   it('MG-142 / TS-018 o campo Valor tem destaque, em vermelho na despesa e verde na receita', async () => {
     const campo = q<HTMLInputElement>('input-valor-lancamento')!;
     expect(campo.closest('mat-form-field')!.classList.contains('valor-campo')).toBe(true);

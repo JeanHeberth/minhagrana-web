@@ -46,6 +46,9 @@ mat-dialog-content {
   display: grid;
   gap: 0.5rem;
   padding-block-start: 0.5rem;
+  // Em altura curta o conteúdo rola; as linhas não comprimem (MG-144).
+  grid-auto-rows: max-content;
+  align-content: start;
 }
 
 p {
@@ -61,6 +64,8 @@ p {
   --mat-button-toggle-height: 2.5rem;
   --mat-button-toggle-shape: 0.75rem;
   width: 100%;
+  min-height: 2.5rem;
+  flex-shrink: 0;
   margin-block-end: 0.75rem;
 
   mat-button-toggle {
