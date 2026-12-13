@@ -13,7 +13,12 @@ import { Lancamento } from './lancamentos-service';
   template: `
     <section data-testid="pagina-lancamentos">
       <h1>Lançamentos</h1>
-      <button type="button" matButton="filled" data-testid="btn-novo-lancamento" (click)="novo()">
+      <button
+        type="button"
+        matButton="filled"
+        data-testid="btn-novo-lancamento-pagina"
+        (click)="novo()"
+      >
         <mat-icon aria-hidden="true">add</mat-icon>
         Novo lançamento
       </button>

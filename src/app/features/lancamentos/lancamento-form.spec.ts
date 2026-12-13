@@ -46,7 +46,7 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     fixture = TestBed.createComponent(PaginaLancamentos);
     overlay = TestBed.inject(OverlayContainer).getContainerElement();
     fixture.detectChanges();
-    q<HTMLElement>('btn-novo-lancamento', fixture.nativeElement)!.click();
+    q<HTMLElement>('btn-novo-lancamento-pagina', fixture.nativeElement)!.click();
     await atualizar();
     http.expectOne(`${api}/contas?incluirArquivadas=false`).flush(contas);
     http.expectOne(`${api}/categorias`).flush(categorias);
