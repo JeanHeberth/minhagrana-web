@@ -1,0 +1,26 @@
+mat-dialog-content {
+  display: grid;
+  gap: 0.5rem;
+  padding-block-start: 0.5rem;
+}
+
+p {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.tipo {
+  justify-self: start;
+  margin-block-end: 0.75rem;
+}
+
+.faixa-erro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
