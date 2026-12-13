@@ -140,7 +140,7 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
   });
 
   it('MG-60 / TS-003 desmarcar pago envia o lançamento como pendente', async () => {
-    q<HTMLElement>('check-pago-lancamento')!.querySelector('input')!.click();
+    q<HTMLElement>('check-pago-lancamento')!.querySelector('button')!.click();
     fixture.detectChanges();
     preencherValido();
     const req = await salvar();
@@ -198,12 +198,12 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     expect(nb(campo.value)).toBe('R$ 452,37');
   });
 
-  it('MG-60 / TS-007 colar segue a mesma regra de dígitos e centavos', () => {
+  it('MG-60 / TS-006 colar segue a mesma regra de dígitos e centavos', () => {
     const campo = digitar('input-valor-lancamento', 'R$ 1.234,567');
     expect(nb(campo.value)).toBe('R$ 12.345,67');
   });
 
-  it('MG-60 / TS-008 recusa valor acima de 999.999.999,99 e mantém o anterior', () => {
+  it('MG-60 / TS-006 recusa valor acima de 999.999.999,99 e mantém o anterior', () => {
     digitar('input-valor-lancamento', '99999999999');
     const campo = digitar('input-valor-lancamento', campoValor() + '9');
     expect(nb(campo.value)).toBe('R$ 999.999.999,99');
@@ -212,7 +212,7 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     }
   });
 
-  it('MG-60 / TS-009 trocar Despesa/Receita limpa a categoria e mantém os demais campos', async () => {
+  it('MG-60 / TS-014 trocar Despesa/Receita limpa a categoria e mantém os demais campos', async () => {
     preencherValido();
     digitar('input-observacao-lancamento', 'obs');
     aba('aba-receita');
@@ -225,7 +225,7 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     expect(q<HTMLInputElement>('input-observacao-lancamento')!.value).toBe('obs');
   });
 
-  it('MG-60 / TS-010 o seletor de conta não lista contas arquivadas', () => {
+  it('MG-60 / TS-012 o seletor de conta não lista contas arquivadas', () => {
     const nomes = Array.from(
       q('select-conta-lancamento')!.querySelectorAll('option'),
       (o) => o.textContent,
@@ -233,7 +233,7 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     expect(nomes).toEqual(['Selecione', 'Nubank']);
   });
 
-  it('MG-60 / TS-011 erro por campo aparece abaixo do campo e some ao editar', async () => {
+  it('MG-60 / TS-013 erro por campo aparece abaixo do campo e some ao editar', async () => {
     preencherValido();
     const req = await salvar();
     req.flush(
@@ -278,7 +278,7 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     expect(q<HTMLInputElement>('input-descricao-lancamento')!.value).toBe('Mercado do mês');
   });
 
-  it('MG-60 / TS-014 data futura não altera o pago (padrão marcado)', async () => {
+  it('MG-60 / TS-008 data futura não altera o pago (padrão marcado)', async () => {
     preencherValido();
     digitar('input-data-lancamento', '2027-12-31');
     const req = await salvar();
@@ -287,7 +287,7 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     req.flush(criado, { status: 201, statusText: 'Created' });
   });
 
-  it('MG-60 / TS-015 expõe o alertaOrcamento do 201 no lançamento criado, sem aviso na tela', async () => {
+  it('MG-60 / TS-009 expõe o alertaOrcamento do 201 no lançamento criado, sem aviso na tela', async () => {
     preencherValido();
     const alerta = { categoria: 'Mercado', percentual: 84.6, status: 'ATENCAO' };
     (await salvar()).flush(
@@ -300,7 +300,7 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     expect(fixture.nativeElement.textContent).not.toContain('84,6');
   });
 
-  it('MG-60 / TS-015 limita descrição a 120 e observação a 500 caracteres', () => {
+  it('MG-60 / TS-007 limita descrição a 120 e observação a 500 caracteres', () => {
     expect(q<HTMLInputElement>('input-descricao-lancamento')!.maxLength).toBe(120);
     expect(q<HTMLTextAreaElement>('input-observacao-lancamento')!.maxLength).toBe(500);
   });
@@ -309,5 +309,79 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     q<HTMLElement>('btn-cancelar-lancamento')!.click();
     await fechado();
     expect(q('dialogo-lancamento')).toBeNull();
+  });
+
+  it('MG-142 / TS-016 o cabeçalho tem botão X que fecha o diálogo sem chamar a API', async () => {
+    const x = q<HTMLButtonElement>('btn-fechar-lancamento')!;
+    expect(x.getAttribute('aria-label')).toBe('Fechar');
+    expect(q('dialogo-lancamento')!.querySelector('header')!.contains(x)).toBe(true);
+    x.click();
+    await fechado();
+  });
+
+  it('MG-142 / TS-017 Despesa e Receita formam controle segmentado, sem ícone de check', () => {
+    const grupo = q('grupo-tipo-lancamento')!;
+    expect(grupo.querySelector('.mat-pseudo-checkbox')).toBeNull();
+    expect(q('aba-despesa')!.className).toContain('mat-button-toggle-checked');
+    expect(q('aba-receita')!.className).not.toContain('mat-button-toggle-checked');
+  });
+
+  it('MG-142 / TS-017 (MG-144) o controle segmentado não encolhe em altura curta', () => {
+    const grupo = q('grupo-tipo-lancamento')!;
+    const estilo = getComputedStyle(grupo);
+    expect(estilo.flexShrink).toBe('0');
+    expect(parseFloat(estilo.minHeight)).toBeGreaterThanOrEqual(40);
+    const conteudo = getComputedStyle(
+      q('dialogo-lancamento')!.querySelector('mat-dialog-content')!,
+    );
+    expect(conteudo.gridAutoRows).toBe('max-content');
+  });
+
+  it('MG-142 / TS-018 o campo Valor tem destaque, em vermelho na despesa e verde na receita', async () => {
+    const campo = q<HTMLInputElement>('input-valor-lancamento')!;
+    expect(campo.closest('mat-form-field')!.classList.contains('valor-campo')).toBe(true);
+    const campoValor = campo.closest('mat-form-field')!;
+    expect(campoValor.classList.contains('receita')).toBe(false);
+    aba('aba-receita');
+    await atualizar();
+    expect(campoValor.classList.contains('receita')).toBe(true);
+  });
+
+  it('MG-142 / TS-019 Data e Conta ficam na mesma linha (grade de duas colunas no desktop)', () => {
+    const linha = q('input-data-lancamento')!.closest('.linha')!;
+    expect(linha.contains(q('select-conta-lancamento'))).toBe(true);
+    expect(linha.contains(q('select-categoria-lancamento'))).toBe(false);
+  });
+
+  it('MG-142 / TS-020 Pago é switch e vira Recebido na receita', async () => {
+    const pago = q('check-pago-lancamento')!;
+    expect(pago.tagName.toLowerCase()).toBe('mat-slide-toggle');
+    expect(pago.querySelector('button[role="switch"]')).not.toBeNull();
+    expect(pago.textContent).toContain('Pago');
+    aba('aba-receita');
+    await atualizar();
+    expect(pago.textContent).toContain('Recebido');
+  });
+
+  it('MG-142 / TS-021 Observação tem (opcional) no rótulo e placeholder', () => {
+    const campo = q<HTMLTextAreaElement>('input-observacao-lancamento')!;
+    expect(campo.placeholder).toBe('Compra quinzenal');
+    expect(campo.closest('mat-form-field')!.textContent).toContain('Observação (opcional)');
+  });
+
+  it('MG-142 / TS-022 Cancelar é botão contornado', () => {
+    expect(q('btn-cancelar-lancamento')!.className).toContain('mat-mdc-outlined-button');
+  });
+
+  it('MG-142 / TS-023 Salvar fica no rodapé do diálogo e o X no cabeçalho', () => {
+    const dialogo = q('dialogo-lancamento')!;
+    const rodape = dialogo.querySelector('mat-dialog-actions')!;
+    expect(rodape.contains(q('btn-salvar-lancamento'))).toBe(true);
+    expect(dialogo.querySelector('header')!.contains(q('btn-fechar-lancamento'))).toBe(true);
+    expect(dialogo.querySelector('mat-dialog-content')!.contains(rodape)).toBe(false);
+  });
+
+  it('MG-142 / TS-024 o formulário não tem campo Parcelado', () => {
+    expect(q('dialogo-lancamento')!.textContent).not.toContain('Parcelado');
   });
 });

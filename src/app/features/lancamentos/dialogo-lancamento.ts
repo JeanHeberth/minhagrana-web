@@ -5,7 +5,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import {
   MatDialog,
   MatDialogConfig,
@@ -13,6 +12,7 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { finalize, forkJoin } from 'rxjs';
 import { Categoria, CategoriasService } from '../categorias/categorias-service';
 import { Conta, ContasService } from '../contas/contas-service';
@@ -44,7 +44,7 @@ export function abrirDialogoLancamento(dialog: MatDialog, breakpoints: Breakpoin
   const celular = breakpoints.isMatched('(max-width: 599.98px)');
   const config: MatDialogConfig = {
     panelClass: 'dialogo-lancamento',
-    autoFocus: 'first-tabbable',
+    autoFocus: '[data-testid="input-valor-lancamento"]',
     ...(celular
       ? { width: '100vw', maxWidth: '100vw', height: '100vh', maxHeight: '100vh' }
       : { width: '34rem', maxWidth: '95vw' }),
@@ -58,9 +58,9 @@ export function abrirDialogoLancamento(dialog: MatDialog, breakpoints: Breakpoin
     ReactiveFormsModule,
     MatButtonModule,
     MatButtonToggleModule,
-    MatCheckboxModule,
     MatDialogModule,
     MatInputModule,
+    MatSlideToggleModule,
   ],
   templateUrl: './dialogo-lancamento.html',
   styleUrl: './dialogo-lancamento.scss',
