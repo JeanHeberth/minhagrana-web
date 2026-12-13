@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiV1Url } from '../auth/auth-endpoints';
@@ -27,7 +27,37 @@ export interface Lancamento {
   observacao?: string | null;
   conta: Referencia;
   categoria?: Referencia | null;
+  transferenciaId?: string | null;
+  parcelamento?: { id: string; numero: number; total: number } | null;
   alertaOrcamento?: AlertaOrcamento;
+}
+
+export interface TotaisLancamentos {
+  receitas: number;
+  despesas: number;
+  resultado: number;
+}
+
+export interface PaginaDeLancamentos {
+  content: Lancamento[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  /** Somam todo o filtro, não só a página; transferências ficam de fora. */
+  totais: TotaisLancamentos;
+}
+
+export interface FiltrosLancamentos {
+  inicio: string;
+  fim: string;
+  contaId?: string;
+  categoriaId?: string;
+  tipo?: TipoLancamento;
+  pago?: boolean;
+  busca?: string;
+  page: number;
+  size: number;
 }
 
 /** Campos opcionais para a API validar e responder por campo (400). */
@@ -47,6 +77,20 @@ const url = `${apiV1Url}/lancamentos`;
 @Injectable({ providedIn: 'root' })
 export class LancamentosService {
   private readonly http = inject(HttpClient);
+
+  listar(filtros: FiltrosLancamentos): Observable<PaginaDeLancamentos> {
+    let params = new HttpParams()
+      .set('inicio', filtros.inicio)
+      .set('fim', filtros.fim)
+      .set('page', filtros.page)
+      .set('size', filtros.size);
+    if (filtros.contaId) params = params.set('contaId', filtros.contaId);
+    if (filtros.categoriaId) params = params.set('categoriaId', filtros.categoriaId);
+    if (filtros.tipo) params = params.set('tipo', filtros.tipo);
+    if (filtros.pago !== undefined) params = params.set('pago', filtros.pago);
+    if (filtros.busca) params = params.set('busca', filtros.busca);
+    return this.http.get<PaginaDeLancamentos>(url, { params });
+  }
 
   criar(lancamento: LancamentoRequest): Observable<Lancamento> {
     return this.http.post<Lancamento>(url, lancamento);

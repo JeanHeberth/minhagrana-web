@@ -1,0 +1,304 @@
+<section class="lancamentos" data-testid="pagina-lancamentos">
+  <header class="topo">
+    <h1>Lançamentos</h1>
+    <div class="acoes-topo">
+      <div class="mes" role="group" aria-label="Mês">
+        <button
+          type="button"
+          matIconButton
+          aria-label="Mês anterior"
+          data-testid="btn-mes-anterior"
+          (click)="mudarMes(-1)"
+        >
+          <mat-icon aria-hidden="true">chevron_left</mat-icon>
+        </button>
+        <span class="rotulo-mes" role="status" data-testid="mes-atual">{{ rotuloMes() }}</span>
+        <button
+          type="button"
+          matIconButton
+          aria-label="Próximo mês"
+          data-testid="btn-mes-proximo"
+          (click)="mudarMes(1)"
+        >
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </div>
+      <button
+        type="button"
+        matButton="outlined"
+        data-testid="btn-transferir"
+        (click)="transferir()"
+      >
+        Transferir
+      </button>
+      <button
+        type="button"
+        matButton="filled"
+        data-testid="btn-novo-lancamento-pagina"
+        (click)="novo()"
+      >
+        <mat-icon aria-hidden="true">add</mat-icon>
+        Novo lançamento
+      </button>
+    </div>
+  </header>
+
+  @if (ultimo(); as lancamento) {
+    <p role="status" data-testid="lancamento-registrado">
+      Lançamento “{{ lancamento.descricao }}” registrado.
+    </p>
+  }
+
+  @if (celular()) {
+    <div class="rapidos">
+      <button
+        type="button"
+        class="chip"
+        aria-controls="painel-filtros"
+        [attr.aria-expanded]="filtrosAbertos()"
+        data-testid="btn-filtros"
+        (click)="filtrosAbertos.set(!filtrosAbertos())"
+      >
+        Filtros ({{ filtrosAtivos() }})
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [class.ativo]="tipo() === 'DESPESA'"
+        [attr.aria-pressed]="tipo() === 'DESPESA'"
+        data-testid="chip-despesas"
+        (click)="alternarTipoRapido()"
+      >
+        Despesas
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [class.ativo]="situacao() === 'PENDENTE'"
+        [attr.aria-pressed]="situacao() === 'PENDENTE'"
+        data-testid="chip-pendentes"
+        (click)="alternarPendentes()"
+      >
+        Pendentes
+      </button>
+    </div>
+  }
+
+  @if (!celular() || filtrosAbertos()) {
+    <form class="filtros" id="painel-filtros" role="search" (submit)="$event.preventDefault()">
+      <label class="campo busca">
+        <span>Buscar</span>
+        <input
+          #campoBusca
+          type="search"
+          maxlength="60"
+          placeholder="Descrição do lançamento"
+          data-testid="input-busca-lancamentos"
+          [value]="busca()"
+          (input)="digitarBusca(campoBusca.value)"
+        />
+      </label>
+      <label class="campo">
+        <span>Conta</span>
+        <select
+          data-testid="select-filtro-conta"
+          [value]="contaId()"
+          (change)="escolherConta($any($event.target).value)"
+        >
+          <option value="">Todas</option>
+          @for (conta of contas(); track conta.id) {
+            <option [value]="conta.id" [selected]="conta.id === contaId()">{{ conta.nome }}</option>
+          }
+        </select>
+      </label>
+      <label class="campo">
+        <span>Categoria</span>
+        <select
+          data-testid="select-filtro-categoria"
+          [value]="categoriaId()"
+          (change)="escolherCategoria($any($event.target).value)"
+        >
+          <option value="">Todas</option>
+          @for (categoria of categorias(); track categoria.id) {
+            <option [value]="categoria.id" [selected]="categoria.id === categoriaId()">
+              {{ categoria.nome }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="campo">
+        <span>Tipo</span>
+        <select
+          data-testid="select-filtro-tipo"
+          [value]="tipo()"
+          (change)="escolherTipo($any($event.target).value)"
+        >
+          <option value="">Todos</option>
+          <option value="DESPESA" [selected]="tipo() === 'DESPESA'">Despesa</option>
+          <option value="RECEITA" [selected]="tipo() === 'RECEITA'">Receita</option>
+        </select>
+      </label>
+      <label class="campo">
+        <span>Situação</span>
+        <select
+          data-testid="select-filtro-situacao"
+          [value]="situacao()"
+          (change)="escolherSituacao($any($event.target).value)"
+        >
+          <option value="">Todas</option>
+          <option value="PAGO" [selected]="situacao() === 'PAGO'">Pago</option>
+          <option value="PENDENTE" [selected]="situacao() === 'PENDENTE'">Pendente</option>
+        </select>
+      </label>
+      <button
+        type="button"
+        matButton="outlined"
+        data-testid="btn-limpar-filtros"
+        (click)="limparFiltros()"
+      >
+        Limpar filtros
+      </button>
+    </form>
+  }
+
+  @if (carregando() && !dados()) {
+    <p role="status" data-testid="lancamentos-carregando">Carregando seus lançamentos…</p>
+  } @else if (erro() && !dados()) {
+    <p class="erro" role="alert" data-testid="erro-lancamentos">
+      Não foi possível carregar os lançamentos.
+    </p>
+    <button
+      type="button"
+      matButton="filled"
+      class="tentar"
+      data-testid="btn-tentar-novamente"
+      (click)="carregar()"
+    >
+      Tentar novamente
+    </button>
+  } @else if (dados(); as d) {
+    @if (erro()) {
+      <div class="falha-lista">
+        <p class="erro" role="alert" data-testid="erro-lista-lancamentos">
+          Não foi possível carregar os lançamentos.
+        </p>
+        <button
+          type="button"
+          matButton="outlined"
+          data-testid="btn-tentar-novamente"
+          (click)="carregar()"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    }
+
+    <div class="conteudo" [attr.aria-busy]="carregando()">
+      @if (d.content.length === 0) {
+        @if (filtrosAtivos() > 0) {
+          <div class="vazio" data-testid="lancamentos-vazio-filtros">
+            <p>Nenhum lançamento para os filtros aplicados</p>
+            <button
+              type="button"
+              matButton="outlined"
+              data-testid="btn-limpar-filtros-vazio"
+              (click)="limparFiltros()"
+            >
+              Limpar filtros
+            </button>
+          </div>
+        } @else {
+          <p class="vazio" data-testid="lancamentos-vazio-mes">Nenhum lançamento neste mês</p>
+        }
+      } @else {
+        <div class="lista" data-testid="lista-lancamentos">
+          @for (grupo of grupos(); track grupo.data) {
+            <section
+              [attr.aria-label]="grupo.rotulo"
+              [attr.data-testid]="'grupo-dia-' + grupo.data"
+            >
+              <h2>{{ grupo.rotulo }}</h2>
+              <ul>
+                @for (item of grupo.itens; track item.id) {
+                  <li [attr.data-testid]="'lancamento-' + item.id">
+                    <span class="avatar" aria-hidden="true"></span>
+                    <span class="texto">
+                      <span class="descricao">{{ item.descricao }}</span>
+                      <span class="detalhe">{{ detalhe(item) }}</span>
+                    </span>
+                    <span
+                      class="valor"
+                      [class.despesa]="!item.transferenciaId && item.tipo === 'DESPESA'"
+                      [class.receita]="!item.transferenciaId && item.tipo === 'RECEITA'"
+                      [attr.data-testid]="'valor-lancamento-' + item.id"
+                    >
+                      {{ sinal(item) }}{{ formatarMoeda(item.valor) }}
+                    </span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      }
+
+      <dl class="totais" data-testid="totais-lancamentos">
+        <div>
+          <dt>Receitas</dt>
+          <dd class="receita" data-testid="total-receitas">
+            {{ formatarMoeda(d.totais.receitas) }}
+          </dd>
+        </div>
+        <div>
+          <dt>Despesas</dt>
+          <dd class="despesa" data-testid="total-despesas">
+            {{ formatarMoeda(d.totais.despesas) }}
+          </dd>
+        </div>
+        <div>
+          <dt>Resultado</dt>
+          <dd data-testid="total-resultado">{{ formatarMoeda(d.totais.resultado) }}</dd>
+        </div>
+      </dl>
+
+      @if (d.totalPages > 0) {
+        <nav class="paginacao" aria-label="Paginação" data-testid="paginacao-lancamentos">
+          <span class="resumo" data-testid="resumo-paginacao">{{ resumoPagina() }}</span>
+          <span class="botoes-pagina">
+            <button
+              type="button"
+              class="chip"
+              data-testid="btn-pagina-anterior"
+              [disabled]="pagina() === 0"
+              (click)="irParaPagina(pagina() - 1)"
+            >
+              ‹ Anterior
+            </button>
+            @for (numero of numerosPagina(); track numero) {
+              <button
+                type="button"
+                class="chip numero"
+                [class.ativo]="numero === pagina()"
+                [attr.aria-current]="numero === pagina() ? 'page' : null"
+                [attr.aria-label]="'Página ' + (numero + 1)"
+                [attr.data-testid]="'btn-pagina-' + (numero + 1)"
+                (click)="irParaPagina(numero)"
+              >
+                {{ numero + 1 }}
+              </button>
+            }
+            <button
+              type="button"
+              class="chip"
+              data-testid="btn-pagina-proxima"
+              [disabled]="pagina() >= d.totalPages - 1"
+              (click)="irParaPagina(pagina() + 1)"
+            >
+              Próxima ›
+            </button>
+          </span>
+        </nav>
+      }
+    </div>
+  }
+</section>
