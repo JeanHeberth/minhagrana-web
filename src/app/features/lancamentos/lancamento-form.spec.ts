@@ -46,6 +46,22 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     fixture = TestBed.createComponent(PaginaLancamentos);
     overlay = TestBed.inject(OverlayContainer).getContainerElement();
     fixture.detectChanges();
+    // A lista da página (MG-63) carrega antes do diálogo.
+    for (const r of http.match(() => true)) {
+      r.flush(
+        r.request.url.endsWith('/lancamentos')
+          ? {
+              content: [],
+              page: 0,
+              size: 20,
+              totalElements: 0,
+              totalPages: 0,
+              totais: { receitas: 0, despesas: 0, resultado: 0 },
+            }
+          : [],
+      );
+    }
+    await atualizar();
     q<HTMLElement>('btn-novo-lancamento-pagina', fixture.nativeElement)!.click();
     await atualizar();
     http.expectOne(`${api}/contas?incluirArquivadas=false`).flush(contas);
@@ -54,6 +70,17 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
   });
 
   afterEach(() => {
+    // Criar um lançamento recarrega a lista da página (MG-63).
+    for (const r of http.match((req) => req.url.endsWith('/lancamentos') && req.method === 'GET')) {
+      r.flush({
+        content: [],
+        page: 0,
+        size: 20,
+        totalElements: 0,
+        totalPages: 0,
+        totais: { receitas: 0, despesas: 0, resultado: 0 },
+      });
+    }
     http.verify();
     TestBed.inject(MatDialog).closeAll();
   });

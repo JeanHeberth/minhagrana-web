@@ -1,50 +1,287 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { Subject, Subscription, debounceTime, finalize, map } from 'rxjs';
+import { CategoriasService, Categoria } from '../categorias/categorias-service';
+import { formatarMoeda } from '../contas/moeda';
+import { Conta, ContasService } from '../contas/contas-service';
 import { abrirDialogoLancamento } from './dialogo-lancamento';
-import { Lancamento } from './lancamentos-service';
+import {
+  Lancamento,
+  LancamentosService,
+  PaginaDeLancamentos,
+  TipoLancamento,
+} from './lancamentos-service';
+
+const TAMANHO_PAGINA = 20;
+
+const MESES = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+const formatoDia = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+
+const dois = (n: number) => String(n).padStart(2, '0');
+
+interface GrupoDia {
+  data: string;
+  rotulo: string;
+  itens: Lancamento[];
+}
+
+type Situacao = '' | 'PAGO' | 'PENDENTE';
 
 @Component({
   selector: 'app-pagina-lancamentos',
-  imports: [MatButtonModule, MatIconModule],
-  template: `
-    <section data-testid="pagina-lancamentos">
-      <h1>Lançamentos</h1>
-      <button
-        type="button"
-        matButton="filled"
-        data-testid="btn-novo-lancamento-pagina"
-        (click)="novo()"
-      >
-        <mat-icon aria-hidden="true">add</mat-icon>
-        Novo lançamento
-      </button>
-      @if (ultimo(); as lancamento) {
-        <p role="status" data-testid="lancamento-registrado">
-          Lançamento “{{ lancamento.descricao }}” registrado.
-        </p>
-      }
-      <p>Em construção.</p>
-    </section>
-  `,
+  imports: [MatButtonModule, MatIconModule, MatInputModule],
+  templateUrl: './pagina-lancamentos.html',
+  styleUrl: './pagina-lancamentos.scss',
 })
 export class PaginaLancamentos {
   private readonly dialog = inject(MatDialog);
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(LancamentosService);
+  private readonly router = inject(Router);
+  private readonly campoBusca = viewChild<ElementRef<HTMLInputElement>>('campoBusca');
+  private listagem?: Subscription;
+  private readonly buscaDigitada = new Subject<string>();
+
+  /** Mesmo ponto de quebra do shell: no celular os filtros ficam recolhidos. */
+  protected readonly celular = toSignal(
+    this.breakpoints.observe('(max-width: 600px)').pipe(map((estado) => estado.matches)),
+    { initialValue: false },
+  );
 
   /** Último lançamento criado; o `alertaOrcamento` dele é exibido pelo FE-14. */
   readonly ultimo = signal<Lancamento | null>(null);
+
+  protected readonly hoje = new Date();
+  protected readonly ano = signal(this.hoje.getFullYear());
+  /** Mês de 0 a 11. */
+  protected readonly mes = signal(this.hoje.getMonth());
+  protected readonly rotuloMes = computed(() => `${MESES[this.mes()]} ${this.ano()}`);
+
+  protected readonly contaId = signal('');
+  protected readonly categoriaId = signal('');
+  protected readonly tipo = signal<TipoLancamento | ''>('');
+  protected readonly situacao = signal<Situacao>('');
+  protected readonly busca = signal('');
+  protected readonly pagina = signal(0);
+  protected readonly filtrosAbertos = signal(false);
+
+  protected readonly contas = signal<Conta[]>([]);
+  protected readonly categorias = signal<Categoria[]>([]);
+
+  protected readonly dados = signal<PaginaDeLancamentos | null>(null);
+  protected readonly carregando = signal(true);
+  protected readonly erro = signal(false);
+
+  protected readonly filtrosAtivos = computed(
+    () =>
+      [this.contaId(), this.categoriaId(), this.tipo(), this.situacao(), this.busca()].filter(
+        Boolean,
+      ).length,
+  );
+
+  protected readonly grupos = computed<GrupoDia[]>(() => {
+    const grupos: GrupoDia[] = [];
+    for (const item of this.dados()?.content ?? []) {
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo?.data === item.data) {
+        ultimo.itens.push(item);
+      } else {
+        grupos.push({ data: item.data, rotulo: this.rotuloDia(item.data), itens: [item] });
+      }
+    }
+    return grupos;
+  });
+
+  protected readonly resumoPagina = computed(() => {
+    const d = this.dados();
+    if (!d || d.totalElements === 0) return '';
+    const inicio = d.page * d.size + 1;
+    const fim = Math.min(inicio + d.content.length - 1, d.totalElements);
+    return `Mostrando ${inicio}–${fim} de ${d.totalElements} lançamentos`;
+  });
+
+  protected readonly numerosPagina = computed(() => {
+    const total = this.dados()?.totalPages ?? 0;
+    const atual = this.pagina();
+    const ini = Math.max(0, Math.min(atual - 2, total - 5));
+    const fim = Math.min(total, ini + 5);
+    return Array.from({ length: fim - ini }, (_, i) => ini + i);
+  });
+
+  protected readonly formatarMoeda = formatarMoeda;
+
+  constructor() {
+    this.buscaDigitada
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe((texto) => this.aplicar(() => this.busca.set(texto.trim())));
+    inject(ContasService)
+      .listar(false)
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (contas) => this.contas.set(contas), error: () => undefined });
+    inject(CategoriasService)
+      .listar(false)
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (c) => this.categorias.set(c), error: () => undefined });
+    this.carregar();
+  }
+
+  protected carregar(): void {
+    // Evita que a resposta de uma consulta anterior sobrescreva a atual.
+    this.listagem?.unsubscribe();
+    this.carregando.set(true);
+    this.erro.set(false);
+    const ano = this.ano();
+    const mes = this.mes();
+    const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+    const situacao = this.situacao();
+    this.listagem = this.api
+      .listar({
+        inicio: `${ano}-${dois(mes + 1)}-01`,
+        fim: `${ano}-${dois(mes + 1)}-${dois(ultimoDia)}`,
+        ...(this.contaId() ? { contaId: this.contaId() } : {}),
+        ...(this.categoriaId() ? { categoriaId: this.categoriaId() } : {}),
+        ...(this.tipo() ? { tipo: this.tipo() as TipoLancamento } : {}),
+        ...(situacao ? { pago: situacao === 'PAGO' } : {}),
+        ...(this.busca() ? { busca: this.busca() } : {}),
+        page: this.pagina(),
+        size: TAMANHO_PAGINA,
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.carregando.set(false)),
+      )
+      .subscribe({
+        next: (dados) => this.dados.set(dados),
+        error: () => this.erro.set(true),
+      });
+  }
+
+  /** Mudar mês ou filtro volta à primeira página. */
+  private aplicar(mudanca: () => void): void {
+    mudanca();
+    this.pagina.set(0);
+    this.carregar();
+  }
+
+  protected mudarMes(delta: number): void {
+    this.aplicar(() => {
+      const data = new Date(this.ano(), this.mes() + delta, 1);
+      this.ano.set(data.getFullYear());
+      this.mes.set(data.getMonth());
+    });
+  }
+
+  protected escolherConta(valor: string): void {
+    this.aplicar(() => this.contaId.set(valor));
+  }
+
+  protected escolherCategoria(valor: string): void {
+    this.aplicar(() => this.categoriaId.set(valor));
+  }
+
+  protected escolherTipo(valor: string): void {
+    this.aplicar(() => this.tipo.set(valor as TipoLancamento | ''));
+  }
+
+  protected escolherSituacao(valor: string): void {
+    this.aplicar(() => this.situacao.set(valor as Situacao));
+  }
+
+  protected alternarTipoRapido(): void {
+    this.escolherTipo(this.tipo() === 'DESPESA' ? '' : 'DESPESA');
+  }
+
+  protected alternarPendentes(): void {
+    this.escolherSituacao(this.situacao() === 'PENDENTE' ? '' : 'PENDENTE');
+  }
+
+  protected digitarBusca(texto: string): void {
+    this.buscaDigitada.next(texto);
+  }
+
+  protected limparFiltros(): void {
+    const campo = this.campoBusca()?.nativeElement;
+    if (campo) campo.value = '';
+    this.aplicar(() => {
+      this.contaId.set('');
+      this.categoriaId.set('');
+      this.tipo.set('');
+      this.situacao.set('');
+      this.busca.set('');
+    });
+  }
+
+  protected irParaPagina(pagina: number): void {
+    this.pagina.set(pagina);
+    this.carregar();
+  }
+
+  protected transferir(): void {
+    void this.router.navigateByUrl('/transferencias');
+  }
 
   protected novo(): void {
     abrirDialogoLancamento(this.dialog, this.breakpoints)
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lancamento) => {
-        if (lancamento) this.ultimo.set(lancamento);
+        if (!lancamento) return;
+        this.ultimo.set(lancamento);
+        this.carregar();
       });
+  }
+
+  protected sinal(item: Lancamento): string {
+    if (item.transferenciaId) return '';
+    return item.tipo === 'RECEITA' ? '+ ' : '− ';
+  }
+
+  protected detalhe(item: Lancamento): string {
+    const partes: string[] = [];
+    if (item.transferenciaId) partes.push('Transferência');
+    else if (item.categoria) partes.push(item.categoria.nome);
+    partes.push(item.conta.nome);
+    if (item.parcelamento) partes.push(`${item.parcelamento.numero}/${item.parcelamento.total}`);
+    if (!item.pago) partes.push('Pendente');
+    return partes.join(' · ');
+  }
+
+  private rotuloDia(data: string): string {
+    const [a, m, d] = data.split('-').map(Number);
+    const texto = formatoDia.format(new Date(a, m - 1, d)).replace('-feira', '');
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
   }
 }
