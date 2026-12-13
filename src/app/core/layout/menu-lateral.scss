@@ -57,3 +57,49 @@
     font-weight: 600;
   }
 }
+
+/* Nome e "Sair" no rodapé do menu (frame T09 Desktop) */
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 0 4px;
+}
+
+.avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e3f3eb;
+}
+
+.dados {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.nome-usuario {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #1c2b24;
+  overflow-wrap: anywhere;
+}
+
+.sair {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  color: #12805c;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
