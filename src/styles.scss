@@ -38,3 +38,10 @@ h3 {
 .valor {
   font-variant-numeric: tabular-nums;
 }
+
+// Diálogo de lançamento (T07): tela cheia no celular, sem cantos arredondados.
+@media (max-width: 599.98px) {
+  .dialogo-lancamento .mat-mdc-dialog-surface {
+    border-radius: 0;
+  }
+}
