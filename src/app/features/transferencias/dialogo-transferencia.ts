@@ -2,19 +2,19 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import {
-  MatDialog,
-  MatDialogConfig,
-  MatDialogModule,
-  MatDialogRef,
-} from '@angular/material/dialog';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
 import { finalize } from 'rxjs';
 import { Conta, ContasService } from '../contas/contas-service';
 import { lerValorPositivo, mascararValorPositivo } from '../contas/moeda';
-import { DATA_MINIMA, dataMaxima } from '../lancamentos/dialogo-lancamento';
+import { DATA_MINIMA, dataMaxima, formatarData } from '../lancamentos/dialogo-lancamento';
+import {
+  configDialogoFormulario,
+  erroApiDe,
+  mensagemDeErroApi,
+} from '../lancamentos/erro-formulario-api';
 import {
   Transferencia,
   TransferenciaRequest,
@@ -24,23 +24,9 @@ import {
 const MENSAGEM_GERAL = 'Não foi possível transferir. Tente novamente.';
 const CAMPOS = ['valor', 'contaOrigemId', 'contaDestinoId', 'data', 'descricao'];
 
-function hoje(): string {
-  const d = new Date();
-  const mes = String(d.getMonth() + 1).padStart(2, '0');
-  const dia = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mes}-${dia}`;
-}
-
 /** Abre o diálogo T08; em celular ele ocupa a tela toda. */
 export function abrirDialogoTransferencia(dialog: MatDialog, breakpoints: BreakpointObserver) {
-  const celular = breakpoints.isMatched('(max-width: 599.98px)');
-  const config: MatDialogConfig = {
-    panelClass: 'dialogo-lancamento',
-    autoFocus: '[data-testid="input-valor-transferencia"]',
-    ...(celular
-      ? { width: '100vw', maxWidth: '100vw', height: '100vh', maxHeight: '100vh' }
-      : { width: '34rem', maxWidth: '95vw' }),
-  };
+  const config = configDialogoFormulario(breakpoints, 'input-valor-transferencia');
   return dialog.open<DialogoTransferencia, void, Transferencia>(DialogoTransferencia, config);
 }
 
@@ -71,7 +57,7 @@ export class DialogoTransferencia {
     valor: [''],
     contaOrigemId: [''],
     contaDestinoId: [''],
-    data: [hoje()],
+    data: [formatarData(new Date())],
     descricao: [''],
   });
 
@@ -110,8 +96,7 @@ export class DialogoTransferencia {
   }
 
   protected erroDe(campo: string): string {
-    const erro = this.form.get(campo)?.getError('api');
-    return typeof erro === 'string' ? erro : '';
+    return erroApiDe(this.form, campo);
   }
 
   protected cancelar(): void {
@@ -149,24 +134,8 @@ export class DialogoTransferencia {
       this.dialogRef.close();
       return;
     }
-    const corpo = erro.error as { detail?: unknown; erros?: { campo: string; mensagem: string }[] };
-    const restantes: string[] = [];
-    let primeiro: AbstractControl | null = null;
-    if (erro.status === 400 && Array.isArray(corpo?.erros)) {
-      for (const item of corpo.erros) {
-        const controle = CAMPOS.includes(item.campo) ? this.form.get(item.campo) : null;
-        if (controle) {
-          controle.setErrors({ api: item.mensagem });
-          controle.markAsTouched();
-          primeiro ??= controle;
-        } else {
-          restantes.push(item.mensagem);
-        }
-      }
-      if (restantes.length === 0 && primeiro) return;
-    }
+    const mensagem = mensagemDeErroApi(erro, this.form, CAMPOS, MENSAGEM_GERAL);
     // 422 (mesma conta, conta arquivada) e 404 trazem a mensagem no detail e aparecem no formulário.
-    const detalhe = typeof corpo?.detail === 'string' && corpo.detail ? corpo.detail : '';
-    this.erroGeral.set(restantes.join(' ') || (erro.status === 0 ? '' : detalhe) || MENSAGEM_GERAL);
+    if (mensagem !== null) this.erroGeral.set(mensagem);
   }
 }

@@ -8,7 +8,6 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
-  MatDialogConfig,
   MatDialogModule,
   MatDialogRef,
 } from '@angular/material/dialog';
@@ -18,6 +17,7 @@ import { finalize, forkJoin } from 'rxjs';
 import { Categoria, CategoriasService } from '../categorias/categorias-service';
 import { Conta, ContasService } from '../contas/contas-service';
 import { formatarMoeda, lerValorPositivo, mascararValorPositivo } from '../contas/moeda';
+import { configDialogoFormulario, erroApiDe, mensagemDeErroApi } from './erro-formulario-api';
 import {
   Lancamento,
   LancamentoRequest,
@@ -30,7 +30,7 @@ export const DATA_MINIMA = '2000-01-01';
 const MENSAGEM_GERAL = 'Não foi possível salvar. Tente novamente.';
 const CAMPOS = ['tipo', 'valor', 'descricao', 'data', 'contaId', 'categoriaId', 'observacao'];
 
-function formatarData(data: Date): string {
+export function formatarData(data: Date): string {
   const mes = String(data.getMonth() + 1).padStart(2, '0');
   const dia = String(data.getDate()).padStart(2, '0');
   return `${data.getFullYear()}-${mes}-${dia}`;
@@ -47,15 +47,11 @@ export function abrirDialogoLancamento(
   breakpoints: BreakpointObserver,
   lancamento?: Lancamento,
 ) {
-  const celular = breakpoints.isMatched('(max-width: 599.98px)');
-  const config: MatDialogConfig = {
-    panelClass: 'dialogo-lancamento',
-    ...(lancamento ? { data: lancamento } : {}),
-    autoFocus: '[data-testid="input-valor-lancamento"]',
-    ...(celular
-      ? { width: '100vw', maxWidth: '100vw', height: '100vh', maxHeight: '100vh' }
-      : { width: '34rem', maxWidth: '95vw' }),
-  };
+  const config = configDialogoFormulario(
+    breakpoints,
+    'input-valor-lancamento',
+    lancamento ? { data: lancamento } : {},
+  );
   return dialog.open<DialogoLancamento, Lancamento | undefined, Lancamento>(
     DialogoLancamento,
     config,
@@ -162,8 +158,7 @@ export class DialogoLancamento {
   }
 
   protected erroDe(campo: string): string {
-    const erro = this.form.get(campo)?.getError('api');
-    return typeof erro === 'string' ? erro : '';
+    return erroApiDe(this.form, campo);
   }
 
   protected cancelar(): void {
@@ -219,24 +214,8 @@ export class DialogoLancamento {
       this.dialogRef.close();
       return;
     }
-    const corpo = erro.error as { detail?: unknown; erros?: { campo: string; mensagem: string }[] };
-    const restantes: string[] = [];
-    let primeiro: AbstractControl | null = null;
-    if (erro.status === 400 && Array.isArray(corpo?.erros)) {
-      for (const item of corpo.erros) {
-        const controle = CAMPOS.includes(item.campo) ? this.form.get(item.campo) : null;
-        if (controle) {
-          controle.setErrors({ api: item.mensagem });
-          controle.markAsTouched();
-          primeiro ??= controle;
-        } else {
-          restantes.push(item.mensagem);
-        }
-      }
-      if (restantes.length === 0 && primeiro) return;
-    }
-    const detalhe = typeof corpo?.detail === 'string' && corpo.detail ? corpo.detail : '';
-    this.erroGeral.set(restantes.join(' ') || (erro.status === 0 ? '' : detalhe) || MENSAGEM_GERAL);
+    const mensagem = mensagemDeErroApi(erro, this.form, CAMPOS, MENSAGEM_GERAL);
+    if (mensagem !== null) this.erroGeral.set(mensagem);
   }
 
   private limparErroApi(controle: AbstractControl | null): void {
