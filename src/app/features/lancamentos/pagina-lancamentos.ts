@@ -9,7 +9,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +18,7 @@ import { CategoriasService, Categoria } from '../categorias/categorias-service';
 import { formatarMoeda } from '../contas/moeda';
 import { Conta, ContasService } from '../contas/contas-service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { abrirDialogoTransferencia } from '../transferencias/dialogo-transferencia';
 import { abrirDialogoLancamento } from './dialogo-lancamento';
 import { DialogoExcluirLancamento } from './dialogo-excluir-lancamento';
 import {
@@ -72,7 +72,6 @@ export class PaginaLancamentos {
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(LancamentosService);
-  private readonly router = inject(Router);
   private readonly campoBusca = viewChild<ElementRef<HTMLInputElement>>('campoBusca');
   private listagem?: Subscription;
   private readonly buscaDigitada = new Subject<string>();
@@ -85,6 +84,7 @@ export class PaginaLancamentos {
 
   /** Último lançamento criado; o `alertaOrcamento` dele é exibido pelo FE-14. */
   readonly ultimo = signal<Lancamento | null>(null);
+  readonly transferida = signal(false);
   /** Resultado de editar ou excluir, anunciado como status. */
   protected readonly aviso = signal('');
   protected readonly avisoErro = signal('');
@@ -255,7 +255,14 @@ export class PaginaLancamentos {
   }
 
   protected transferir(): void {
-    void this.router.navigateByUrl('/transferencias');
+    abrirDialogoTransferencia(this.dialog, this.breakpoints)
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((transferencia) => {
+        if (!transferencia) return;
+        this.transferida.set(true);
+        this.carregar();
+      });
   }
 
   protected novo(): void {

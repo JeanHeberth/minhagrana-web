@@ -49,6 +49,9 @@
     </p>
   }
 
+  @if (transferida()) {
+    <p role="status" data-testid="transferencia-registrada">Transferência registrada.</p>
+  }
   @if (aviso()) {
     <p role="status" data-testid="lancamento-atualizado">{{ aviso() }}</p>
   }
