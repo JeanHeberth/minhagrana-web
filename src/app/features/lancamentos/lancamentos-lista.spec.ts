@@ -6,7 +6,6 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -310,12 +309,13 @@ describe('MG-63 / T06 Lançamentos', () => {
     expect(q('lancamento-l1')).not.toBeNull();
   });
 
-  it('MG-63 / TS-011 Transferir só navega para /transferencias, sem parâmetros', async () => {
+  it('MG-63 / TS-011 (MG-71) Transferir abre o diálogo T08 sem navegar', async () => {
     montar();
     await carregar();
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     clicar('btn-transferir');
-    expect(navegar).toHaveBeenCalledWith('/transferencias');
+    http.expectOne({ method: 'GET', url: `${raiz}/contas?incluirArquivadas=false` }).flush([]);
+    await atualizar();
+    expect(document.querySelector('[data-testid="dialogo-transferencia"]')).not.toBeNull();
   });
 
   it('MG-63 / TS-012 resposta 400 da listagem mostra o erro na tela', async () => {

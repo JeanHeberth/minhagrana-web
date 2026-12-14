@@ -1,0 +1,149 @@
+<div class="dialogo" data-testid="dialogo-transferencia">
+  <header class="cabecalho">
+    <h2 mat-dialog-title>Nova transferência</h2>
+    <button
+      type="button"
+      class="fechar"
+      aria-label="Fechar"
+      data-testid="btn-fechar-transferencia"
+      [disabled]="salvando()"
+      (click)="cancelar()"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path
+          d="M6 6l12 12M18 6L6 18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  </header>
+  <form [formGroup]="form" (ngSubmit)="salvar()" [attr.aria-busy]="salvando()" novalidate>
+    <mat-dialog-content>
+      @if (erroGeral()) {
+        <p class="faixa-erro" role="alert" data-testid="erro-geral-transferencia">
+          {{ erroGeral() }}
+        </p>
+      }
+      @if (carregando()) {
+        <p role="status" data-testid="transferencia-carregando">Carregando contas…</p>
+      }
+      @if (erroCarga()) {
+        <p class="faixa-erro" role="alert" data-testid="erro-carga-transferencia">
+          Não foi possível carregar as contas.
+          <button
+            type="button"
+            matButton="outlined"
+            data-testid="btn-recarregar-transferencia"
+            (click)="carregarContas()"
+          >
+            Tentar novamente
+          </button>
+        </p>
+      }
+      @if (!carregando() && !erroCarga() && contas().length < 2) {
+        <p role="status" data-testid="transferencia-sem-contas">
+          Cadastre ao menos duas contas ativas para transferir.
+        </p>
+      }
+
+      <mat-form-field appearance="outline" class="valor-campo">
+        <mat-label>Valor</mat-label>
+        <input
+          matInput
+          inputmode="numeric"
+          autocomplete="off"
+          formControlName="valor"
+          placeholder="R$ 0,00"
+          data-testid="input-valor-transferencia"
+          [readonly]="salvando()"
+          (input)="mascarar($event)"
+        />
+        <mat-error data-testid="erro-valor-transferencia">{{ erroDe('valor') }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Conta de origem</mat-label>
+        <select
+          matNativeControl
+          formControlName="contaOrigemId"
+          data-testid="select-origem-transferencia"
+        >
+          <option value="">Selecione</option>
+          @for (conta of contas(); track conta.id) {
+            <option [value]="conta.id">{{ conta.nome }}</option>
+          }
+        </select>
+        <mat-error data-testid="erro-origem-transferencia">{{ erroDe('contaOrigemId') }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Conta de destino</mat-label>
+        <select
+          matNativeControl
+          formControlName="contaDestinoId"
+          data-testid="select-destino-transferencia"
+        >
+          <option value="">Selecione</option>
+          @for (conta of contas(); track conta.id) {
+            <option [value]="conta.id">{{ conta.nome }}</option>
+          }
+        </select>
+        <mat-error data-testid="erro-destino-transferencia">{{
+          erroDe('contaDestinoId')
+        }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Data</mat-label>
+        <input
+          matInput
+          type="date"
+          formControlName="data"
+          data-testid="input-data-transferencia"
+          [min]="minData"
+          [max]="maxData"
+          [readonly]="salvando()"
+        />
+        <mat-error data-testid="erro-data-transferencia">{{ erroDe('data') }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Descrição (opcional)</mat-label>
+        <input
+          matInput
+          formControlName="descricao"
+          maxlength="120"
+          autocomplete="off"
+          placeholder="Transferência"
+          data-testid="input-descricao-transferencia"
+          [readonly]="salvando()"
+        />
+        <mat-error data-testid="erro-descricao-transferencia">{{ erroDe('descricao') }}</mat-error>
+      </mat-form-field>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end" class="rodape">
+      <button
+        type="button"
+        matButton="outlined"
+        class="cancelar"
+        data-testid="btn-cancelar-transferencia"
+        [disabled]="salvando()"
+        (click)="cancelar()"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        matButton="filled"
+        class="confirmar"
+        data-testid="btn-salvar-transferencia"
+        [disabled]="salvando() || carregando() || erroCarga()"
+      >
+        {{ salvando() ? 'Transferindo…' : 'Transferir' }}
+      </button>
+    </mat-dialog-actions>
+  </form>
+</div>

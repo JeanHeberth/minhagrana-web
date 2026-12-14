@@ -49,6 +49,10 @@
     </p>
   }
 
+  @if (transferida()) {
+    <p role="status" data-testid="transferencia-registrada">Transferência registrada.</p>
+  }
+
   @if (celular()) {
     <div class="rapidos">
       <button
