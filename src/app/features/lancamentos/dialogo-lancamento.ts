@@ -6,6 +6,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule } from '@angular/form
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import {
+  MAT_DIALOG_DATA,
   MatDialog,
   MatDialogConfig,
   MatDialogModule,
@@ -16,10 +17,11 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { finalize, forkJoin } from 'rxjs';
 import { Categoria, CategoriasService } from '../categorias/categorias-service';
 import { Conta, ContasService } from '../contas/contas-service';
-import { lerValorPositivo, mascararValorPositivo } from '../contas/moeda';
+import { formatarMoeda, lerValorPositivo, mascararValorPositivo } from '../contas/moeda';
 import {
   Lancamento,
   LancamentoRequest,
+  LancamentoUpdateRequest,
   LancamentosService,
   TipoLancamento,
 } from './lancamentos-service';
@@ -39,17 +41,25 @@ export function dataMaxima(hoje = new Date()): string {
   return formatarData(limite);
 }
 
-/** Abre o diálogo T07; em celular ele ocupa a tela toda. */
-export function abrirDialogoLancamento(dialog: MatDialog, breakpoints: BreakpointObserver) {
+/** Abre o diálogo T07 (novo ou, com `lancamento`, edição); em celular ele ocupa a tela toda. */
+export function abrirDialogoLancamento(
+  dialog: MatDialog,
+  breakpoints: BreakpointObserver,
+  lancamento?: Lancamento,
+) {
   const celular = breakpoints.isMatched('(max-width: 599.98px)');
   const config: MatDialogConfig = {
     panelClass: 'dialogo-lancamento',
+    ...(lancamento ? { data: lancamento } : {}),
     autoFocus: '[data-testid="input-valor-lancamento"]',
     ...(celular
       ? { width: '100vw', maxWidth: '100vw', height: '100vh', maxHeight: '100vh' }
       : { width: '34rem', maxWidth: '95vw' }),
   };
-  return dialog.open<DialogoLancamento, void, Lancamento>(DialogoLancamento, config);
+  return dialog.open<DialogoLancamento, Lancamento | undefined, Lancamento>(
+    DialogoLancamento,
+    config,
+  );
 }
 
 @Component({
@@ -72,6 +82,8 @@ export class DialogoLancamento {
   private readonly categoriasApi = inject(CategoriasService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
+  /** Lançamento em edição (T07 preenchido a partir da lista); ausente no lançamento novo. */
+  protected readonly edicao = inject<Lancamento | null>(MAT_DIALOG_DATA, { optional: true });
 
   private valorMascarado = '';
   protected readonly minData = DATA_MINIMA;
@@ -82,23 +94,24 @@ export class DialogoLancamento {
   protected readonly erroCarga = signal(false);
   protected readonly salvando = signal(false);
   protected readonly erroGeral = signal('');
-  protected readonly tipo = signal<TipoLancamento>('DESPESA');
+  protected readonly tipo = signal<TipoLancamento>(this.edicao?.tipo ?? 'DESPESA');
   protected readonly categoriasDoTipo = computed(() =>
     this.categorias().filter((categoria) => categoria.tipo === this.tipo()),
   );
 
   protected readonly form = this.fb.group({
-    tipo: ['DESPESA' as TipoLancamento],
-    valor: [''],
-    descricao: [''],
-    data: [formatarData(new Date())],
-    contaId: [''],
-    categoriaId: [''],
-    pago: [true],
-    observacao: [''],
+    tipo: [(this.edicao?.tipo ?? 'DESPESA') as TipoLancamento],
+    valor: [this.edicao ? formatarMoeda(this.edicao.valor) : ''],
+    descricao: [this.edicao?.descricao ?? ''],
+    data: [this.edicao?.data ?? formatarData(new Date())],
+    contaId: [this.edicao?.conta.id ?? ''],
+    categoriaId: [this.edicao?.categoria?.id ?? ''],
+    pago: [this.edicao?.pago ?? true],
+    observacao: [this.edicao?.observacao ?? ''],
   });
 
   constructor() {
+    if (this.edicao) this.valorMascarado = formatarMoeda(this.edicao.valor);
     this.carregarListas();
     for (const campo of CAMPOS) {
       const controle = this.form.get(campo);
@@ -118,7 +131,14 @@ export class DialogoLancamento {
       )
       .subscribe({
         next: ({ contas, categorias }) => {
-          this.contas.set(contas.filter((conta) => !conta.arquivada));
+          const ativas = contas.filter((conta) => !conta.arquivada);
+          const atual = this.edicao?.conta;
+          // A conta do lançamento editado continua escolhível mesmo arquivada, para o campo não ficar vazio.
+          if (atual && !ativas.some((conta) => conta.id === atual.id)) {
+            const arquivada = contas.find((conta) => conta.id === atual.id);
+            if (arquivada) ativas.push(arquivada);
+          }
+          this.contas.set(ativas);
           this.categorias.set(categorias);
         },
         error: () => this.erroCarga.set(true),
@@ -166,8 +186,10 @@ export class DialogoLancamento {
     };
     this.erroGeral.set('');
     this.salvando.set(true);
-    this.api
-      .criar(requisicao)
+    const chamada = this.edicao
+      ? this.api.editar(this.edicao.id, this.montarEdicao(requisicao, v.observacao))
+      : this.api.criar(requisicao);
+    chamada
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.salvando.set(false)),
@@ -176,6 +198,19 @@ export class DialogoLancamento {
         next: (lancamento) => this.dialogRef.close(lancamento),
         error: (erro: HttpErrorResponse) => this.tratarErro(erro),
       });
+  }
+
+  /** O PUT não recebe o tipo; `observacao: null` limpa o campo (D4 do MG-65). */
+  private montarEdicao(r: LancamentoRequest, observacao: string): LancamentoUpdateRequest {
+    return {
+      descricao: r.descricao,
+      valor: r.valor,
+      data: r.data,
+      contaId: r.contaId,
+      categoriaId: r.categoriaId,
+      pago: r.pago,
+      observacao: observacao.trim() || null,
+    };
   }
 
   private tratarErro(erro: HttpErrorResponse): void {

@@ -1,6 +1,6 @@
 <div class="dialogo" data-testid="dialogo-lancamento">
   <header class="cabecalho">
-    <h2 mat-dialog-title>Novo lançamento</h2>
+    <h2 mat-dialog-title>{{ edicao ? 'Editar lançamento' : 'Novo lançamento' }}</h2>
     <button
       type="button"
       class="fechar"
@@ -48,7 +48,7 @@
         hideSingleSelectionIndicator
         aria-label="Tipo do lançamento"
         [value]="tipo()"
-        [disabled]="salvando()"
+        [disabled]="salvando() || !!edicao"
         (change)="trocarTipo($event.value)"
         data-testid="grupo-tipo-lancamento"
       >
