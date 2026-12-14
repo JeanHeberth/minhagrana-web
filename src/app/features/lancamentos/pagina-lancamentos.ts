@@ -17,8 +17,10 @@ import { Subject, Subscription, debounceTime, finalize, map } from 'rxjs';
 import { CategoriasService, Categoria } from '../categorias/categorias-service';
 import { formatarMoeda } from '../contas/moeda';
 import { Conta, ContasService } from '../contas/contas-service';
+import { HttpErrorResponse } from '@angular/common/http';
 import { abrirDialogoTransferencia } from '../transferencias/dialogo-transferencia';
 import { abrirDialogoLancamento } from './dialogo-lancamento';
+import { DialogoExcluirLancamento } from './dialogo-excluir-lancamento';
 import {
   Lancamento,
   LancamentosService,
@@ -83,6 +85,9 @@ export class PaginaLancamentos {
   /** Último lançamento criado; o `alertaOrcamento` dele é exibido pelo FE-14. */
   readonly ultimo = signal<Lancamento | null>(null);
   readonly transferida = signal(false);
+  /** Resultado de editar ou excluir, anunciado como status. */
+  protected readonly aviso = signal('');
+  protected readonly avisoErro = signal('');
 
   protected readonly hoje = new Date();
   protected readonly ano = signal(this.hoje.getFullYear());
@@ -266,8 +271,71 @@ export class PaginaLancamentos {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lancamento) => {
         if (!lancamento) return;
+        this.aviso.set('');
+        this.avisoErro.set('');
         this.ultimo.set(lancamento);
         this.carregar();
+      });
+  }
+
+  /** Lados de transferência não são editados por aqui (contrato do PUT). */
+  protected editavel(item: Lancamento): boolean {
+    return !item.transferenciaId;
+  }
+
+  protected editar(item: Lancamento): void {
+    abrirDialogoLancamento(this.dialog, this.breakpoints, item)
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((atualizado) => {
+        if (!atualizado) return;
+        this.ultimo.set(null);
+        this.avisoErro.set('');
+        this.aviso.set(`Lançamento “${atualizado.descricao}” atualizado.`);
+        this.carregar();
+      });
+  }
+
+  protected excluir(item: Lancamento): void {
+    this.dialog
+      .open<DialogoExcluirLancamento, Lancamento, boolean>(DialogoExcluirLancamento, {
+        data: item,
+        width: '26rem',
+        maxWidth: '95vw',
+      })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmada) => {
+        if (confirmada) this.confirmarExclusao(item);
+      });
+  }
+
+  private confirmarExclusao(item: Lancamento): void {
+    this.aviso.set('');
+    this.avisoErro.set('');
+    this.api
+      .excluir(item.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.ultimo.set(null);
+          this.aviso.set(`Lançamento “${item.descricao}” excluído.`);
+          // Se a página ficou vazia, volta uma página para não mostrar uma lista em branco.
+          if (this.pagina() > 0 && (this.dados()?.content.length ?? 0) <= 1) {
+            this.pagina.set(this.pagina() - 1);
+          }
+          this.carregar();
+        },
+        error: (erro: HttpErrorResponse) => {
+          if (erro.status === 401) return;
+          const naoExiste = erro.status === 404;
+          this.avisoErro.set(
+            naoExiste
+              ? 'Este lançamento não existe mais.'
+              : 'Não foi possível excluir o lançamento. Tente novamente.',
+          );
+          if (naoExiste) this.carregar();
+        },
       });
   }
 

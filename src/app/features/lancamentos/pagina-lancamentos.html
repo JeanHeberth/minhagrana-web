@@ -52,6 +52,12 @@
   @if (transferida()) {
     <p role="status" data-testid="transferencia-registrada">Transferência registrada.</p>
   }
+  @if (aviso()) {
+    <p role="status" data-testid="lancamento-atualizado">{{ aviso() }}</p>
+  }
+  @if (avisoErro()) {
+    <p class="erro" role="alert" data-testid="erro-acao-lancamento">{{ avisoErro() }}</p>
+  }
 
   @if (celular()) {
     <div class="rapidos">
@@ -237,6 +243,28 @@
                       [attr.data-testid]="'valor-lancamento-' + item.id"
                     >
                       {{ sinal(item) }}{{ formatarMoeda(item.valor) }}
+                    </span>
+                    <span class="acoes">
+                      @if (editavel(item)) {
+                        <button
+                          type="button"
+                          matIconButton
+                          [attr.aria-label]="'Editar ' + item.descricao"
+                          [attr.data-testid]="'btn-editar-' + item.id"
+                          (click)="editar(item)"
+                        >
+                          <mat-icon aria-hidden="true">edit</mat-icon>
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        matIconButton
+                        [attr.aria-label]="'Excluir ' + item.descricao"
+                        [attr.data-testid]="'btn-excluir-' + item.id"
+                        (click)="excluir(item)"
+                      >
+                        <mat-icon aria-hidden="true">delete</mat-icon>
+                      </button>
                     </span>
                   </li>
                 }

@@ -168,6 +168,11 @@ p {
   }
 }
 
+.acoes {
+  display: flex;
+  flex: none;
+}
+
 .avatar {
   flex: none;
   inline-size: 2rem;

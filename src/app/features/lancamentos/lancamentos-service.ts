@@ -72,6 +72,17 @@ export interface LancamentoRequest {
   observacao?: string | null;
 }
 
+/** Edição (PUT): o tipo não muda; `observacao: null` limpa o campo e a ausência mantém o valor. */
+export interface LancamentoUpdateRequest {
+  descricao?: string;
+  valor?: number;
+  data?: string;
+  contaId?: string;
+  categoriaId?: string;
+  pago?: boolean;
+  observacao?: string | null;
+}
+
 const url = `${apiV1Url}/lancamentos`;
 
 @Injectable({ providedIn: 'root' })
@@ -94,5 +105,13 @@ export class LancamentosService {
 
   criar(lancamento: LancamentoRequest): Observable<Lancamento> {
     return this.http.post<Lancamento>(url, lancamento);
+  }
+
+  editar(id: string, lancamento: LancamentoUpdateRequest): Observable<Lancamento> {
+    return this.http.put<Lancamento>(`${url}/${id}`, lancamento);
+  }
+
+  excluir(id: string): Observable<void> {
+    return this.http.delete<void>(`${url}/${id}`);
   }
 }
