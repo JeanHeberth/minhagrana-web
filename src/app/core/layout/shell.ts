@@ -16,23 +16,29 @@ import { NavegacaoInferior } from './navegacao-inferior';
   template: `
     <div [class.desktop]="!celular()">
       @if (!celular()) {
-        <app-menu-lateral />
+        <app-menu-lateral
+          [nome]="perfil.usuario()?.nome ?? null"
+          [saindo]="saindo()"
+          (sair)="sair()"
+        />
       }
       <main class="conteudo" [class.celular]="celular()">
-        <div class="acoes-sessao">
-          @if (perfil.usuario(); as usuario) {
-            <span class="nome-usuario" data-testid="cabecalho-nome">{{ usuario.nome }}</span>
-          }
-          <button
-            matButton
-            type="button"
-            data-testid="btn-sair"
-            [disabled]="saindo()"
-            (click)="sair()"
-          >
-            {{ saindo() ? 'Saindo…' : 'Sair' }}
-          </button>
-        </div>
+        @if (celular()) {
+          <div class="acoes-sessao">
+            @if (perfil.usuario(); as usuario) {
+              <span class="nome-usuario" data-testid="cabecalho-nome">{{ usuario.nome }}</span>
+            }
+            <button
+              matButton
+              type="button"
+              data-testid="btn-sair"
+              [disabled]="saindo()"
+              (click)="sair()"
+            >
+              {{ saindo() ? 'Saindo…' : 'Sair' }}
+            </button>
+          </div>
+        }
         <router-outlet />
       </main>
       @if (celular()) {

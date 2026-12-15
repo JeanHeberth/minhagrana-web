@@ -1,0 +1,177 @@
+<div class="dialogo" data-testid="dialogo-lancamento">
+  <header class="cabecalho">
+    <h2 mat-dialog-title>{{ edicao ? 'Editar lançamento' : 'Novo lançamento' }}</h2>
+    <button
+      type="button"
+      class="fechar"
+      aria-label="Fechar"
+      data-testid="btn-fechar-lancamento"
+      [disabled]="salvando()"
+      (click)="cancelar()"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path
+          d="M6 6l12 12M18 6L6 18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  </header>
+  <form [formGroup]="form" (ngSubmit)="salvar()" [attr.aria-busy]="salvando()" novalidate>
+    <mat-dialog-content>
+      @if (erroGeral()) {
+        <p class="faixa-erro" role="alert" data-testid="erro-geral-lancamento">{{ erroGeral() }}</p>
+      }
+      @if (carregando()) {
+        <p role="status" data-testid="lancamento-carregando">Carregando contas e categorias…</p>
+      }
+      @if (erroCarga()) {
+        <p class="faixa-erro" role="alert" data-testid="erro-carga-lancamento">
+          Não foi possível carregar contas e categorias.
+          <button
+            type="button"
+            matButton="outlined"
+            data-testid="btn-recarregar-lancamento"
+            (click)="carregarListas()"
+          >
+            Tentar novamente
+          </button>
+        </p>
+      }
+
+      <mat-button-toggle-group
+        class="tipo"
+        [class.tipo-receita]="tipo() === 'RECEITA'"
+        hideSingleSelectionIndicator
+        aria-label="Tipo do lançamento"
+        [value]="tipo()"
+        [disabled]="salvando() || !!edicao"
+        (change)="trocarTipo($event.value)"
+        data-testid="grupo-tipo-lancamento"
+      >
+        <mat-button-toggle value="DESPESA" data-testid="aba-despesa">Despesa</mat-button-toggle>
+        <mat-button-toggle value="RECEITA" data-testid="aba-receita">Receita</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <mat-form-field
+        appearance="outline"
+        class="valor-campo"
+        [class.receita]="tipo() === 'RECEITA'"
+      >
+        <mat-label>Valor</mat-label>
+        <input
+          matInput
+          inputmode="numeric"
+          autocomplete="off"
+          formControlName="valor"
+          placeholder="R$ 0,00"
+          data-testid="input-valor-lancamento"
+          [readonly]="salvando()"
+          (input)="mascarar($event)"
+        />
+        <mat-error data-testid="erro-valor-lancamento">{{ erroDe('valor') }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Descrição</mat-label>
+        <input
+          matInput
+          formControlName="descricao"
+          maxlength="120"
+          autocomplete="off"
+          data-testid="input-descricao-lancamento"
+          [readonly]="salvando()"
+        />
+        <mat-error data-testid="erro-descricao-lancamento">{{ erroDe('descricao') }}</mat-error>
+      </mat-form-field>
+
+      <div class="linha">
+        <mat-form-field appearance="outline">
+          <mat-label>Data</mat-label>
+          <input
+            matInput
+            type="date"
+            formControlName="data"
+            data-testid="input-data-lancamento"
+            [min]="minData"
+            [max]="maxData"
+            [readonly]="salvando()"
+          />
+          <mat-error data-testid="erro-data-lancamento">{{ erroDe('data') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Conta</mat-label>
+          <select matNativeControl formControlName="contaId" data-testid="select-conta-lancamento">
+            <option value="">Selecione</option>
+            @for (conta of contas(); track conta.id) {
+              <option [value]="conta.id">{{ conta.nome }}</option>
+            }
+          </select>
+          <mat-error data-testid="erro-conta-lancamento">{{ erroDe('contaId') }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Categoria</mat-label>
+        <select
+          matNativeControl
+          formControlName="categoriaId"
+          data-testid="select-categoria-lancamento"
+        >
+          <option value="">Selecione</option>
+          @for (categoria of categoriasDoTipo(); track categoria.id) {
+            <option [value]="categoria.id">{{ categoria.nome }}</option>
+          }
+        </select>
+        <mat-error data-testid="erro-categoria-lancamento">{{ erroDe('categoriaId') }}</mat-error>
+      </mat-form-field>
+
+      <mat-slide-toggle
+        formControlName="pago"
+        hideIcon
+        class="pago"
+        data-testid="check-pago-lancamento"
+      >
+        {{ tipo() === 'RECEITA' ? 'Recebido' : 'Pago' }}
+      </mat-slide-toggle>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Observação (opcional)</mat-label>
+        <textarea
+          matInput
+          rows="3"
+          placeholder="Compra quinzenal"
+          formControlName="observacao"
+          maxlength="500"
+          data-testid="input-observacao-lancamento"
+          [readonly]="salvando()"
+        ></textarea>
+        <mat-error data-testid="erro-observacao-lancamento">{{ erroDe('observacao') }}</mat-error>
+      </mat-form-field>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end" class="rodape">
+      <button
+        type="button"
+        matButton="outlined"
+        class="cancelar"
+        data-testid="btn-cancelar-lancamento"
+        [disabled]="salvando()"
+        (click)="cancelar()"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        matButton="filled"
+        data-testid="btn-salvar-lancamento"
+        [disabled]="salvando() || carregando() || erroCarga()"
+      >
+        {{ salvando() ? 'Salvando…' : 'Salvar' }}
+      </button>
+    </mat-dialog-actions>
+  </form>
+</div>

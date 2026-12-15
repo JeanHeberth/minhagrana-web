@@ -69,4 +69,20 @@ describe('Shell', () => {
       fixture.nativeElement.querySelector('[data-testid="cabecalho-nome"]')?.textContent,
     ).toContain('Outro Nome');
   });
+
+  it('MG-126 desktop: nome e Sair ficam no rodapé do menu lateral', () => {
+    estado.next({ matches: false, breakpoints: {} });
+    const el = criar();
+    const menu = el.querySelector('[data-testid="menu-lateral"]');
+    expect(menu?.querySelector('[data-testid="btn-sair"]')).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="btn-sair"]').length).toBe(1);
+  });
+
+  it('MG-126 celular: Sair continua no cabeçalho e o botão flutuante existe', () => {
+    estado.next({ matches: true, breakpoints: {} });
+    const el = criar();
+    expect(el.querySelector('.acoes-sessao [data-testid="btn-sair"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="menu-lateral"]')).toBeNull();
+    expect(el.querySelectorAll('[data-testid="btn-sair"]').length).toBe(1);
+  });
 });

@@ -8,12 +8,19 @@
   min-width: 0;
   padding: 28px 32px;
 
+  /* Celular (T09 Mobile): faixa branca de 88 px com o título; a folga final
+     libera o botão flutuante (56 px a 102 px do rodapé) sobre os botões da tela. */
   &.celular {
-    padding: 16px 16px 96px;
+    position: relative;
+    padding: 52px 16px 176px;
+    background: linear-gradient(#fff 0 88px, transparent 88px);
   }
 }
 
 .acoes-sessao {
+  position: absolute;
+  top: 4px;
+  right: 8px;
   display: flex;
   align-items: center;
   justify-content: flex-end;

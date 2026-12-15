@@ -34,6 +34,10 @@
 .fab {
   position: fixed;
   right: 16px;
-  bottom: 87px;
+  /* 71 px da barra + 31 px de folga, como no frame T09 Mobile */
+  bottom: 102px;
   z-index: 11;
+  --mat-fab-container-color: #12805c;
+  --mat-fab-foreground-color: #fff;
+  --mat-fab-container-shape: 50%;
 }
