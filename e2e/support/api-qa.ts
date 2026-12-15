@@ -18,6 +18,16 @@ export interface ContaApi {
   arquivada: boolean;
 }
 
+export interface LancamentoApi {
+  id: string;
+  descricao: string;
+  valor: number;
+  data: string;
+  pago: boolean;
+  transferenciaId?: string | null;
+  parcelamento?: { id: string; numero: number; total: number } | null;
+}
+
 /**
  * Objeto de API usado só para preparar a massa e conferir o resultado pela API.
  * As ações sob teste acontecem pela tela, nos Page Objects.
@@ -95,6 +105,82 @@ export class ApiQa {
         contaId,
         categoriaId: categoria.id,
         pago: true,
+      },
+    });
+    expect(resposta.status(), await resposta.text()).toBe(201);
+  }
+
+  /** Lançamentos do usuário num intervalo de datas (AAAA-MM-DD), em ordem de data. */
+  async listarLancamentos(inicio: string, fim: string): Promise<LancamentoApi[]> {
+    const resposta = await this.request.get(`${v1}/lancamentos`, {
+      headers: this.headers,
+      params: { inicio, fim, size: 100 },
+    });
+    expect(resposta.status(), await resposta.text()).toBe(200);
+    const itens = ((await resposta.json()).content as LancamentoApi[]).slice();
+    return itens.sort((a, b) => a.data.localeCompare(b.data));
+  }
+
+  /** Registra uma despesa simples (sem parcelas) com a descrição dada. */
+  async criarDespesaDescrita(contaId: string, descricao: string, valor: number, data: string) {
+    const categorias = await this.request.get(`${v1}/categorias`, { headers: this.headers });
+    const categoria = (await categorias.json()).find(
+      (c: { tipo: string; ativa: boolean }) => c.tipo === 'DESPESA' && c.ativa,
+    );
+    const resposta = await this.request.post(`${v1}/lancamentos`, {
+      headers: this.headers,
+      data: {
+        tipo: 'DESPESA',
+        descricao,
+        valor,
+        data,
+        contaId,
+        categoriaId: categoria.id,
+        pago: true,
+      },
+    });
+    expect(resposta.status(), await resposta.text()).toBe(201);
+    return (await resposta.json()) as LancamentoApi;
+  }
+
+  /** Despesa parcelada (a 1ª parcela na data dada, as demais mês a mês). */
+  async criarParcelado(
+    contaId: string,
+    descricao: string,
+    valor: number,
+    parcelas: number,
+    data: string,
+  ) {
+    const categorias = await this.request.get(`${v1}/categorias`, { headers: this.headers });
+    const categoria = (await categorias.json()).find(
+      (c: { tipo: string; ativa: boolean }) => c.tipo === 'DESPESA' && c.ativa,
+    );
+    const resposta = await this.request.post(`${v1}/lancamentos`, {
+      headers: this.headers,
+      data: {
+        tipo: 'DESPESA',
+        descricao,
+        valor,
+        data,
+        contaId,
+        categoriaId: categoria.id,
+        pago: false,
+        parcelas,
+      },
+    });
+    expect(resposta.status(), await resposta.text()).toBe(201);
+  }
+
+  /** Transferência entre duas contas, para ter um lançamento do tipo transferência. */
+  async criarTransferencia(origemId: string, destinoId: string, valor: number, data: string) {
+    const resposta = await this.request.post(`${v1}/transferencias`, {
+      headers: this.headers,
+      data: {
+        contaOrigemId: origemId,
+        contaDestinoId: destinoId,
+        valor,
+        data,
+        descricao: 'Transferência QA',
       },
     });
     expect(resposta.status(), await resposta.text()).toBe(201);
