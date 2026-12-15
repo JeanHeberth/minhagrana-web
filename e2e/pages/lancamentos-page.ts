@@ -30,6 +30,15 @@ export class LancamentosPage {
     this.mesAtual = page.getByTestId('mes-atual');
   }
 
+  /** Executa a ação e devolve a resposta da requisição com o método e a URL indicados. */
+  private async esperarResposta(metodo: string, url: RegExp, acao: () => Promise<void>) {
+    const [resposta] = await Promise.all([
+      this.page.waitForResponse((r) => r.request().method() === metodo && url.test(r.url())),
+      acao(),
+    ]);
+    return resposta;
+  }
+
   async abrir() {
     await this.page.goto('/lancamentos');
     await expect(this.page.getByTestId('pagina-lancamentos')).toBeVisible();
@@ -79,13 +88,7 @@ export class LancamentosPage {
 
   /** Salva e devolve a resposta do POST /lancamentos (ou null se nenhuma requisição saiu). */
   async salvarEEsperarPost() {
-    const [resposta] = await Promise.all([
-      this.page.waitForResponse(
-        (r) => r.request().method() === 'POST' && /\/lancamentos$/.test(r.url()),
-      ),
-      this.salvar(),
-    ]);
-    return resposta;
+    return this.esperarResposta('POST', /\/lancamentos$/, () => this.salvar());
   }
 
   linha(descricao: string): Locator {
@@ -111,10 +114,7 @@ export class LancamentosPage {
 
   /** Clica no input interno do mat-radio-button (o testid fica no host). */
   async escolherEscopo(escopo: 'esta' | 'futuras' | 'todas') {
-    await this.page
-      .getByTestId(`radio-escopo-${escopo}`)
-      .locator('input[type="radio"]')
-      .check({ force: true });
+    await this.radioEscopo(escopo).check({ force: true });
   }
 
   radioEscopo(escopo: 'esta' | 'futuras' | 'todas'): Locator {
@@ -122,13 +122,9 @@ export class LancamentosPage {
   }
 
   async confirmarExclusao() {
-    const [resposta] = await Promise.all([
-      this.page.waitForResponse(
-        (r) => r.request().method() === 'DELETE' && /\/lancamentos\//.test(r.url()),
-      ),
+    return this.esperarResposta('DELETE', /\/lancamentos\//, () =>
       this.page.getByTestId('btn-confirmar-exclusao-lancamento').click(),
-    ]);
-    return resposta;
+    );
   }
 
   async cancelarExclusao() {

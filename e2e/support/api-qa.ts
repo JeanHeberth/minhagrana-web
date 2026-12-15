@@ -89,25 +89,27 @@ export class ApiQa {
     return this.request.get(`${v1}/contas/${id}`, { headers: this.headers });
   }
 
-  /** Registra uma despesa paga na conta, para a conta passar a ter lançamentos. */
-  async criarDespesa(contaId: string, valor: number) {
+  /** Cria uma despesa (primeira categoria de despesa ativa) e devolve a resposta já validada (201). */
+  private async postarDespesa(contaId: string, extra: Record<string, unknown>) {
     const categorias = await this.request.get(`${v1}/categorias`, { headers: this.headers });
     const categoria = (await categorias.json()).find(
       (c: { tipo: string; ativa: boolean }) => c.tipo === 'DESPESA' && c.ativa,
     );
     const resposta = await this.request.post(`${v1}/lancamentos`, {
       headers: this.headers,
-      data: {
-        tipo: 'DESPESA',
-        descricao: 'Lançamento QA E2E',
-        valor,
-        data: new Date().toISOString().slice(0, 10),
-        contaId,
-        categoriaId: categoria.id,
-        pago: true,
-      },
+      data: { tipo: 'DESPESA', contaId, categoriaId: categoria.id, pago: true, ...extra },
     });
     expect(resposta.status(), await resposta.text()).toBe(201);
+    return resposta;
+  }
+
+  /** Registra uma despesa paga na conta, para a conta passar a ter lançamentos. */
+  async criarDespesa(contaId: string, valor: number) {
+    await this.postarDespesa(contaId, {
+      descricao: 'Lançamento QA E2E',
+      valor,
+      data: new Date().toISOString().slice(0, 10),
+    });
   }
 
   /** Lançamentos do usuário num intervalo de datas (AAAA-MM-DD), em ordem de data. */
@@ -123,23 +125,7 @@ export class ApiQa {
 
   /** Registra uma despesa simples (sem parcelas) com a descrição dada. */
   async criarDespesaDescrita(contaId: string, descricao: string, valor: number, data: string) {
-    const categorias = await this.request.get(`${v1}/categorias`, { headers: this.headers });
-    const categoria = (await categorias.json()).find(
-      (c: { tipo: string; ativa: boolean }) => c.tipo === 'DESPESA' && c.ativa,
-    );
-    const resposta = await this.request.post(`${v1}/lancamentos`, {
-      headers: this.headers,
-      data: {
-        tipo: 'DESPESA',
-        descricao,
-        valor,
-        data,
-        contaId,
-        categoriaId: categoria.id,
-        pago: true,
-      },
-    });
-    expect(resposta.status(), await resposta.text()).toBe(201);
+    const resposta = await this.postarDespesa(contaId, { descricao, valor, data });
     return (await resposta.json()) as LancamentoApi;
   }
 
@@ -151,24 +137,7 @@ export class ApiQa {
     parcelas: number,
     data: string,
   ) {
-    const categorias = await this.request.get(`${v1}/categorias`, { headers: this.headers });
-    const categoria = (await categorias.json()).find(
-      (c: { tipo: string; ativa: boolean }) => c.tipo === 'DESPESA' && c.ativa,
-    );
-    const resposta = await this.request.post(`${v1}/lancamentos`, {
-      headers: this.headers,
-      data: {
-        tipo: 'DESPESA',
-        descricao,
-        valor,
-        data,
-        contaId,
-        categoriaId: categoria.id,
-        pago: false,
-        parcelas,
-      },
-    });
-    expect(resposta.status(), await resposta.text()).toBe(201);
+    await this.postarDespesa(contaId, { descricao, valor, data, pago: false, parcelas });
   }
 
   /** Transferência entre duas contas, para ter um lançamento do tipo transferência. */
