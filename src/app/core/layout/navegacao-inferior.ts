@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
@@ -52,11 +52,24 @@ import { ITENS_MAIS, ITENS_NAVEGACAO_INFERIOR } from './itens-menu';
           {{ item.rotulo }}
         </a>
       }
+      <button
+        mat-menu-item
+        type="button"
+        data-testid="btn-sair"
+        [disabled]="saindo()"
+        (click)="sair.emit()"
+      >
+        <mat-icon aria-hidden="true">logout</mat-icon>
+        {{ saindo() ? 'Saindo…' : 'Sair' }}
+      </button>
     </mat-menu>
   `,
   styleUrl: './navegacao-inferior.scss',
 })
 export class NavegacaoInferior {
+  readonly saindo = input(false);
+  readonly sair = output<void>();
+
   protected readonly itens = ITENS_NAVEGACAO_INFERIOR;
   protected readonly maisItens = ITENS_MAIS;
 }
