@@ -119,6 +119,19 @@ describe('MG-71 diálogo de transferência (T08)', () => {
     digitar('input-data-transferencia', '2027-01-08');
   }
 
+  it('MG-151 apresenta o cabeçalho e a sequência de campos do T08', () => {
+    const dialogo = q('dialogo-transferencia')!;
+    expect(dialogo.querySelector('h2')?.textContent?.trim()).toBe('Transferir entre contas');
+    expect(q('subtitulo-transferencia')?.textContent?.trim()).toBe(
+      'Move dinheiro entre suas contas. Não conta como receita nem despesa.',
+    );
+    expect(
+      Array.from(dialogo.querySelectorAll('select, input'), (campo) =>
+        campo.getAttribute('formControlName'),
+      ),
+    ).toEqual(['contaOrigemId', 'contaDestinoId', 'valor', 'data', 'descricao']);
+  });
+
   it('lista só contas ativas em origem e destino', () => {
     for (const id of ['select-origem-transferencia', 'select-destino-transferencia']) {
       const nomes = Array.from(q<HTMLSelectElement>(id)!.options).map((o) => o.textContent!.trim());
