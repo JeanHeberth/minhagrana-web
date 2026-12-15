@@ -139,6 +139,40 @@
         {{ tipo() === 'RECEITA' ? 'Recebido' : 'Pago' }}
       </mat-slide-toggle>
 
+      @if (!edicao) {
+        <mat-slide-toggle
+          formControlName="parcelado"
+          hideIcon
+          class="pago"
+          data-testid="check-parcelado-lancamento"
+        >
+          Parcelado
+        </mat-slide-toggle>
+        @if (parcelado()) {
+          <mat-form-field appearance="outline">
+            <mat-label>Número de parcelas</mat-label>
+            <input
+              matInput
+              type="number"
+              inputmode="numeric"
+              step="1"
+              formControlName="parcelas"
+              [min]="minParcelas"
+              [max]="maxParcelas"
+              data-testid="input-parcelas-lancamento"
+              [readonly]="salvando()"
+            />
+            <mat-hint>De {{ minParcelas }} a {{ maxParcelas }} parcelas mensais</mat-hint>
+            <mat-error data-testid="erro-parcelas-lancamento">{{ erroDe('parcelas') }}</mat-error>
+          </mat-form-field>
+          @if (previa(); as p) {
+            <p class="previa" role="status" data-testid="previa-parcelas-lancamento">
+              {{ textoPrevia(p) }}
+            </p>
+          }
+        }
+      }
+
       <mat-form-field appearance="outline">
         <mat-label>Observação (opcional)</mat-label>
         <textarea

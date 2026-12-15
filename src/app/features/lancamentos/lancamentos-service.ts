@@ -70,6 +70,8 @@ export interface LancamentoRequest {
   categoriaId?: string;
   pago: boolean;
   observacao?: string | null;
+  /** Só na criação: 2 a 48 parcelas mensais (RN11). */
+  parcelas?: number;
 }
 
 /** Edição (PUT): o tipo não muda; `observacao: null` limpa o campo e a ausência mantém o valor. */
@@ -82,6 +84,9 @@ export interface LancamentoUpdateRequest {
   pago?: boolean;
   observacao?: string | null;
 }
+
+/** Escopo da exclusão de uma parcela: só ela, ela e as seguintes, ou todas as que restam. */
+export type EscopoExclusao = 'ESTA' | 'FUTURAS' | 'TODAS';
 
 const url = `${apiV1Url}/lancamentos`;
 
@@ -111,7 +116,9 @@ export class LancamentosService {
     return this.http.put<Lancamento>(`${url}/${id}`, lancamento);
   }
 
-  excluir(id: string): Observable<void> {
-    return this.http.delete<void>(`${url}/${id}`);
+  /** O `escopo` só vale para parcelas; sem ele a API assume ESTA. */
+  excluir(id: string, escopo?: EscopoExclusao): Observable<void> {
+    const params = escopo ? new HttpParams().set('escopo', escopo) : undefined;
+    return this.http.delete<void>(`${url}/${id}`, { params });
   }
 }

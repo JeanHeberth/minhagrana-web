@@ -408,7 +408,66 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     expect(dialogo.querySelector('mat-dialog-content')!.contains(rodape)).toBe(false);
   });
 
-  it('MG-142 / TS-024 o formulário não tem campo Parcelado', () => {
-    expect(q('dialogo-lancamento')!.textContent).not.toContain('Parcelado');
+  it('MG-75 (substitui o TS-024 do MG-142) o formulário novo tem Parcelado, com parcelas ocultas', () => {
+    expect(q('check-parcelado-lancamento')).not.toBeNull();
+    expect(q('input-parcelas-lancamento')).toBeNull();
+  });
+
+  it('MG-75 / parcelado mostra parcelas e prévia com os centavos na última', async () => {
+    expect(q('input-parcelas-lancamento')).toBeNull();
+    q<HTMLElement>('check-parcelado-lancamento')!.querySelector('button')!.click();
+    fixture.detectChanges();
+    digitar('input-valor-lancamento', '10000');
+    digitar('input-parcelas-lancamento', '3');
+    expect(nb(q('previa-parcelas-lancamento')!.textContent!)).toContain(
+      '3x de R$ 33,33 (a última de R$ 33,34)',
+    );
+  });
+
+  it('MG-75 / parcelado envia parcelas no POST', async () => {
+    preencherValido();
+    q<HTMLElement>('check-parcelado-lancamento')!.querySelector('button')!.click();
+    fixture.detectChanges();
+    digitar('input-parcelas-lancamento', '6');
+    const req = await salvar();
+    expect(req.request.body).toMatchObject({ valor: 452.37, parcelas: 6 });
+    req.flush(
+      { ...criado, parcelamento: { id: 'p1', numero: 1, total: 6 } },
+      { status: 201, statusText: 'Created' },
+    );
+    await fechado();
+  });
+
+  it('MG-75 / sem parcelado o POST não leva parcelas', async () => {
+    preencherValido();
+    const req = await salvar();
+    expect('parcelas' in req.request.body).toBe(false);
+    req.flush(criado, { status: 201, statusText: 'Created' });
+    await fechado();
+  });
+
+  it('MG-75 / parcelas fora de 2 a 48 não chamam a API e marcam o campo', async () => {
+    preencherValido();
+    q<HTMLElement>('check-parcelado-lancamento')!.querySelector('button')!.click();
+    fixture.detectChanges();
+    digitar('input-parcelas-lancamento', '49');
+    q<HTMLElement>('btn-salvar-lancamento')!.click();
+    await atualizar();
+    http.expectNone({ method: 'POST', url: `${api}/lancamentos` });
+    expect(q('erro-parcelas-lancamento')?.textContent).toContain('2 a 48');
+  });
+
+  it('MG-75 / 400 da API no campo parcelas aparece no campo', async () => {
+    preencherValido();
+    q<HTMLElement>('check-parcelado-lancamento')!.querySelector('button')!.click();
+    fixture.detectChanges();
+    digitar('input-parcelas-lancamento', '3');
+    const req = await salvar();
+    req.flush(
+      { erros: [{ campo: 'descricao', mensagem: 'Descrição passa de 120 caracteres.' }] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await atualizar();
+    expect(q('erro-descricao-lancamento')?.textContent).toContain('120');
   });
 });
