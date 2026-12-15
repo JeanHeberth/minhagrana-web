@@ -2,7 +2,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '../../features/auth/auth-service';
@@ -12,7 +11,7 @@ import { NavegacaoInferior } from './navegacao-inferior';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, MenuLateral, NavegacaoInferior, MatButtonModule],
+  imports: [RouterOutlet, MenuLateral, NavegacaoInferior],
   template: `
     <div [class.desktop]="!celular()">
       @if (!celular()) {
@@ -23,26 +22,10 @@ import { NavegacaoInferior } from './navegacao-inferior';
         />
       }
       <main class="conteudo" [class.celular]="celular()">
-        @if (celular()) {
-          <div class="acoes-sessao">
-            @if (perfil.usuario(); as usuario) {
-              <span class="nome-usuario" data-testid="cabecalho-nome">{{ usuario.nome }}</span>
-            }
-            <button
-              matButton
-              type="button"
-              data-testid="btn-sair"
-              [disabled]="saindo()"
-              (click)="sair()"
-            >
-              {{ saindo() ? 'Saindo…' : 'Sair' }}
-            </button>
-          </div>
-        }
         <router-outlet />
       </main>
       @if (celular()) {
-        <app-navegacao-inferior />
+        <app-navegacao-inferior [saindo]="saindo()" (sair)="sair()" />
       }
     </div>
   `,
