@@ -207,6 +207,7 @@ export class PaginaLancamentos {
       const data = new Date(this.ano(), this.mes() + delta, 1);
       this.ano.set(data.getFullYear());
       this.mes.set(data.getMonth());
+      this.dados.set(null);
     });
   }
 
