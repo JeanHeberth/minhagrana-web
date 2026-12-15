@@ -198,6 +198,7 @@ describe('MG-67 / FE-10 editar e excluir lançamento a partir da lista', () => {
     expect(q('btn-editar-l2')).toBeNull();
     expect(q('btn-excluir-l2')).not.toBeNull();
     expect(q('btn-editar-l1')).not.toBeNull();
+    expect(qd('check-parcelado-lancamento')).toBeNull();
   });
 
   it('excluir pede confirmação e cancelar não chama a API', async () => {
@@ -279,5 +280,50 @@ describe('MG-67 / FE-10 editar e excluir lançamento a partir da lista', () => {
 
     expect(q('erro-acao-lancamento')?.textContent).toContain('Não foi possível excluir');
     expect(q('lancamento-l1')).not.toBeNull();
+  });
+
+  it('MG-75 / parcela pergunta o escopo e o padrão é só esta', async () => {
+    await montar();
+    q<HTMLElement>('btn-excluir-l3')!.click();
+    await atualizar();
+    expect(qd('grupo-escopo-exclusao')).not.toBeNull();
+    qd<HTMLElement>('btn-confirmar-exclusao-lancamento')!.click();
+    await atualizar();
+    (await requisicao('DELETE', `${api}/lancamentos/l3?escopo=ESTA`)).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+    await atualizar();
+    listagens()[0].flush(pagina([mercado, envio]));
+    await atualizar();
+    expect(q('lancamento-atualizado')?.textContent).toContain('excluído');
+  });
+
+  it.each([
+    ['radio-escopo-futuras', 'FUTURAS'],
+    ['radio-escopo-todas', 'TODAS'],
+  ])('MG-75 / escolher %s envia escopo=%s', async (radio, escopo) => {
+    await montar();
+    q<HTMLElement>('btn-excluir-l3')!.click();
+    await atualizar();
+    qd<HTMLElement>(radio)!.querySelector('input')!.click();
+    await atualizar();
+    qd<HTMLElement>('btn-confirmar-exclusao-lancamento')!.click();
+    await atualizar();
+    (await requisicao('DELETE', `${api}/lancamentos/l3?escopo=${escopo}`)).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+    await atualizar();
+    listagens()[0].flush(pagina([mercado, envio]));
+    await atualizar();
+    expect(q('lancamento-atualizado')?.textContent).toContain('Parcelas');
+  });
+
+  it('MG-75 / lançamento comum não mostra escopo e não envia o parâmetro', async () => {
+    await montar();
+    q<HTMLElement>('btn-excluir-l1')!.click();
+    await atualizar();
+    expect(qd('grupo-escopo-exclusao')).toBeNull();
   });
 });
