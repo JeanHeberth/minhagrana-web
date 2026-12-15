@@ -17,6 +17,13 @@ import { finalize, forkJoin } from 'rxjs';
 import { Categoria, CategoriasService } from '../categorias/categorias-service';
 import { Conta, ContasService } from '../contas/contas-service';
 import { formatarMoeda, lerValorPositivo, mascararValorPositivo } from '../contas/moeda';
+import {
+  MAX_PARCELAS,
+  MIN_PARCELAS,
+  PreviaParcelas,
+  lerParcelas,
+  previaParcelas,
+} from './parcelamento';
 import { configDialogoFormulario, erroApiDe, mensagemDeErroApi } from './erro-formulario-api';
 import {
   Lancamento,
@@ -28,7 +35,17 @@ import {
 
 export const DATA_MINIMA = '2000-01-01';
 const MENSAGEM_GERAL = 'Não foi possível salvar. Tente novamente.';
-const CAMPOS = ['tipo', 'valor', 'descricao', 'data', 'contaId', 'categoriaId', 'observacao'];
+const CAMPOS = [
+  'tipo',
+  'valor',
+  'descricao',
+  'data',
+  'contaId',
+  'categoriaId',
+  'observacao',
+  'parcelas',
+];
+const MENSAGEM_PARCELAS = `Informe de ${MIN_PARCELAS} a ${MAX_PARCELAS} parcelas.`;
 
 export function formatarData(data: Date): string {
   const mes = String(data.getMonth() + 1).padStart(2, '0');
@@ -104,11 +121,31 @@ export class DialogoLancamento {
     categoriaId: [this.edicao?.categoria?.id ?? ''],
     pago: [this.edicao?.pago ?? true],
     observacao: [this.edicao?.observacao ?? ''],
+    parcelado: [false],
+    parcelas: ['2'],
   });
+  protected readonly minParcelas = MIN_PARCELAS;
+  protected readonly maxParcelas = MAX_PARCELAS;
+  private readonly valorDigitado = signal<number | null>(null);
+  private readonly parcelasDigitadas = signal<number | null>(2);
+  protected readonly parcelado = signal(false);
+  /** Prévia do valor de cada parcela, só com valor e número de parcelas válidos. */
+  protected readonly previa = computed(() =>
+    this.parcelado() ? previaParcelas(this.valorDigitado(), this.parcelasDigitadas()) : null,
+  );
 
   constructor() {
     if (this.edicao) this.valorMascarado = formatarMoeda(this.edicao.valor);
     this.carregarListas();
+    this.form.controls.parcelado.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((valor) => this.parcelado.set(valor));
+    this.form.controls.parcelas.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((valor) => this.parcelasDigitadas.set(lerParcelas(valor)));
+    this.form.controls.valor.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((valor) => this.valorDigitado.set(lerValorPositivo(valor)));
     for (const campo of CAMPOS) {
       const controle = this.form.get(campo);
       controle?.valueChanges
@@ -157,6 +194,12 @@ export class DialogoLancamento {
     this.form.controls.valor.setValue(mascarado);
   }
 
+  protected textoPrevia(p: PreviaParcelas): string {
+    const ultima =
+      p.valorUltima === p.valorParcela ? '' : ` (a última de ${formatarMoeda(p.valorUltima)})`;
+    return `${p.parcelas}x de ${formatarMoeda(p.valorParcela)}${ultima}. Só a primeira parcela segue a opção de pago; as demais ficam pendentes.`;
+  }
+
   protected erroDe(campo: string): string {
     return erroApiDe(this.form, campo);
   }
@@ -179,6 +222,15 @@ export class DialogoLancamento {
       ...(v.categoriaId ? { categoriaId: v.categoriaId } : {}),
       ...(v.observacao.trim() ? { observacao: v.observacao.trim() } : {}),
     };
+    if (!this.edicao && v.parcelado) {
+      const parcelas = lerParcelas(v.parcelas);
+      if (parcelas === null) {
+        this.form.controls.parcelas.setErrors({ api: MENSAGEM_PARCELAS });
+        this.form.controls.parcelas.markAsTouched();
+        return;
+      }
+      requisicao.parcelas = parcelas;
+    }
     this.erroGeral.set('');
     this.salvando.set(true);
     const chamada = this.edicao

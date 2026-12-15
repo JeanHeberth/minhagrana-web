@@ -18,6 +18,16 @@ export interface ContaApi {
   arquivada: boolean;
 }
 
+export interface LancamentoApi {
+  id: string;
+  descricao: string;
+  valor: number;
+  data: string;
+  pago: boolean;
+  transferenciaId?: string | null;
+  parcelamento?: { id: string; numero: number; total: number } | null;
+}
+
 /**
  * Objeto de API usado só para preparar a massa e conferir o resultado pela API.
  * As ações sob teste acontecem pela tela, nos Page Objects.
@@ -79,22 +89,67 @@ export class ApiQa {
     return this.request.get(`${v1}/contas/${id}`, { headers: this.headers });
   }
 
-  /** Registra uma despesa paga na conta, para a conta passar a ter lançamentos. */
-  async criarDespesa(contaId: string, valor: number) {
+  /** Cria uma despesa (primeira categoria de despesa ativa) e devolve a resposta já validada (201). */
+  private async postarDespesa(contaId: string, extra: Record<string, unknown>) {
     const categorias = await this.request.get(`${v1}/categorias`, { headers: this.headers });
     const categoria = (await categorias.json()).find(
       (c: { tipo: string; ativa: boolean }) => c.tipo === 'DESPESA' && c.ativa,
     );
     const resposta = await this.request.post(`${v1}/lancamentos`, {
       headers: this.headers,
+      data: { tipo: 'DESPESA', contaId, categoriaId: categoria.id, pago: true, ...extra },
+    });
+    expect(resposta.status(), await resposta.text()).toBe(201);
+    return resposta;
+  }
+
+  /** Registra uma despesa paga na conta, para a conta passar a ter lançamentos. */
+  async criarDespesa(contaId: string, valor: number) {
+    await this.postarDespesa(contaId, {
+      descricao: 'Lançamento QA E2E',
+      valor,
+      data: new Date().toISOString().slice(0, 10),
+    });
+  }
+
+  /** Lançamentos do usuário num intervalo de datas (AAAA-MM-DD), em ordem de data. */
+  async listarLancamentos(inicio: string, fim: string): Promise<LancamentoApi[]> {
+    const resposta = await this.request.get(`${v1}/lancamentos`, {
+      headers: this.headers,
+      params: { inicio, fim, size: 100 },
+    });
+    expect(resposta.status(), await resposta.text()).toBe(200);
+    const itens = ((await resposta.json()).content as LancamentoApi[]).slice();
+    return itens.sort((a, b) => a.data.localeCompare(b.data));
+  }
+
+  /** Registra uma despesa simples (sem parcelas) com a descrição dada. */
+  async criarDespesaDescrita(contaId: string, descricao: string, valor: number, data: string) {
+    const resposta = await this.postarDespesa(contaId, { descricao, valor, data });
+    return (await resposta.json()) as LancamentoApi;
+  }
+
+  /** Despesa parcelada (a 1ª parcela na data dada, as demais mês a mês). */
+  async criarParcelado(
+    contaId: string,
+    descricao: string,
+    valor: number,
+    parcelas: number,
+    data: string,
+  ) {
+    await this.postarDespesa(contaId, { descricao, valor, data, pago: false, parcelas });
+  }
+
+  /** Transferência entre duas contas, para ter um lançamento do tipo transferência. */
+  async criarTransferencia(origemId: string, destinoId: string, valor: number, data: string) {
+    const resposta = await this.request.post(`${v1}/transferencias`, {
+      headers: this.headers,
       data: {
-        tipo: 'DESPESA',
-        descricao: 'Lançamento QA E2E',
+        contaOrigemId: origemId,
+        contaDestinoId: destinoId,
         valor,
-        data: new Date().toISOString().slice(0, 10),
-        contaId,
-        categoriaId: categoria.id,
-        pago: true,
+        data,
+        descricao: 'Transferência QA',
       },
     });
     expect(resposta.status(), await resposta.text()).toBe(201);

@@ -22,6 +22,7 @@ import { abrirDialogoTransferencia } from '../transferencias/dialogo-transferenc
 import { abrirDialogoLancamento } from './dialogo-lancamento';
 import { DialogoExcluirLancamento } from './dialogo-excluir-lancamento';
 import {
+  EscopoExclusao,
   Lancamento,
   LancamentosService,
   PaginaDeLancamentos,
@@ -298,28 +299,35 @@ export class PaginaLancamentos {
 
   protected excluir(item: Lancamento): void {
     this.dialog
-      .open<DialogoExcluirLancamento, Lancamento, boolean>(DialogoExcluirLancamento, {
-        data: item,
-        width: '26rem',
-        maxWidth: '95vw',
-      })
+      .open<DialogoExcluirLancamento, Lancamento, EscopoExclusao | false>(
+        DialogoExcluirLancamento,
+        {
+          data: item,
+          width: '26rem',
+          maxWidth: '95vw',
+        },
+      )
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((confirmada) => {
-        if (confirmada) this.confirmarExclusao(item);
+      .subscribe((escopo) => {
+        if (escopo) this.confirmarExclusao(item, escopo);
       });
   }
 
-  private confirmarExclusao(item: Lancamento): void {
+  private confirmarExclusao(item: Lancamento, escopo: EscopoExclusao): void {
     this.aviso.set('');
     this.avisoErro.set('');
     this.api
-      .excluir(item.id)
+      .excluir(item.id, item.parcelamento ? escopo : undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.ultimo.set(null);
-          this.aviso.set(`Lançamento “${item.descricao}” excluído.`);
+          this.aviso.set(
+            escopo === 'ESTA' || !item.parcelamento
+              ? `Lançamento “${item.descricao}” excluído.`
+              : `Parcelas de “${item.descricao}” excluídas.`,
+          );
           // Se a página ficou vazia, volta uma página para não mostrar uma lista em branco.
           if (this.pagina() > 0 && (this.dados()?.content.length ?? 0) <= 1) {
             this.pagina.set(this.pagina() - 1);
