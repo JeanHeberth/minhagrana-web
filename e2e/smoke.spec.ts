@@ -160,7 +160,9 @@ test.describe('MG-107 / Smoke do MG-30', () => {
 
       for (const { item, caminho, pagina, rotulo } of ITENS_MAIS) {
         await shell.abrirMais();
-        await expect(shell.menuMais().getByRole('menuitem')).toHaveCount(ITENS_MAIS.length);
+        const menu = shell.menuMais();
+        await expect(menu.getByRole('menuitem')).toHaveCount(ITENS_MAIS.length + 1);
+        await expect(menu.getByRole('menuitem', { name: 'Sair', exact: true })).toBeVisible();
         await expect(shell.itemMais(item)).toContainText(rotulo);
         await aplicacao.anexarPrint(test.info(), `mais-antes-de-${item}`);
         await shell.itemMais(item).click();
