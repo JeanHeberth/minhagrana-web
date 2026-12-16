@@ -178,6 +178,45 @@ describe('MG-63 / T06 Lançamentos', () => {
     expect(q<HTMLSelectElement>('select-filtro-tipo')?.value).toBe('DESPESA');
   });
 
+  it.each([
+    { celular: false, vazio: false },
+    { celular: true, vazio: true },
+  ])(
+    'MG-147 oculta o mês anterior no erro e recarrega o novo mês (celular=$celular)',
+    async ({ celular, vazio }) => {
+      montar(celular);
+      if (vazio) {
+        await carregar([], { totais: { receitas: 0, despesas: 0, resultado: 0 } });
+      } else {
+        await carregar([mercado]);
+      }
+
+      clicar('btn-mes-proximo');
+      const params = { inicio: `${mesProximo}-01`, page: '0' };
+      listar(params).flush(null, { status: 503, statusText: 'Indisponível' });
+      await atualizar();
+      expect(q('lancamento-l1')).toBeNull();
+      expect(q('lancamentos-vazio-mes')).toBeNull();
+      expect(q('total-receitas')).toBeNull();
+      expect(q('total-despesas')).toBeNull();
+      expect(q('total-resultado')).toBeNull();
+      expect(q('erro-lancamentos')?.textContent).toContain(
+        'Não foi possível carregar os lançamentos.',
+      );
+
+      clicar('btn-tentar-novamente');
+      listar(params).flush(
+        pagina([{ ...salario, data: `${mesProximo}-05` }], {
+          totais: { receitas: 8500, despesas: 0, resultado: 8500 },
+        }),
+      );
+      await atualizar();
+      expect(q('erro-lancamentos')).toBeNull();
+      expect(q('lancamento-l3')).not.toBeNull();
+      expect(q('total-resultado')?.textContent).toContain('8.500,00');
+    },
+  );
+
   it('MG-63 / TS-003 combina filtros de conta, categoria, tipo e situação', async () => {
     montar();
     await carregar();
