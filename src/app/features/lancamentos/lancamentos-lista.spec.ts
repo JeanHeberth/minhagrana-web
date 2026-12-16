@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PaginaLancamentos } from './pagina-lancamentos';
@@ -67,6 +68,7 @@ describe('MG-63 / T06 Lançamentos', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         {
           provide: BreakpointObserver,
           useValue: {
@@ -403,5 +405,50 @@ describe('MG-63 / T06 Lançamentos', () => {
     expect(document.querySelector('[data-testid="dialogo-lancamento"]')).not.toBeNull();
     // O diálogo carrega contas e categorias próprias.
     for (const r of http.match(() => true)) r.flush([]);
+  });
+});
+
+describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
+  function montarComRota(query: Record<string, string>) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+        },
+        {
+          provide: BreakpointObserver,
+          useValue: {
+            observe: () => of({ matches: false, breakpoints: {} }),
+            isMatched: () => false,
+          },
+        },
+      ],
+    });
+    const dialog = TestBed.inject(MatDialog);
+    const abrir = vi
+      .spyOn(dialog, 'open')
+      .mockReturnValue({ afterClosed: () => of(undefined) } as never);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    TestBed.createComponent(PaginaLancamentos);
+    return { abrir, navegar };
+  }
+
+  it('com novo=1 abre o diálogo e retira o parâmetro da URL', () => {
+    const { abrir, navegar } = montarComRota({ novo: '1' });
+    expect(abrir).toHaveBeenCalledTimes(1);
+    expect(navegar).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { novo: null }, replaceUrl: true }),
+    );
+  });
+
+  it('sem novo=1 não abre o diálogo', () => {
+    const { abrir, navegar } = montarComRota({});
+    expect(abrir).not.toHaveBeenCalled();
+    expect(navegar).not.toHaveBeenCalled();
   });
 });

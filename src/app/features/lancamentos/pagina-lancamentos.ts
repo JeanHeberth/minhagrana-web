@@ -13,6 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription, debounceTime, finalize, map } from 'rxjs';
 import { CategoriasService, Categoria } from '../categorias/categorias-service';
 import { formatarMoeda } from '../contas/moeda';
@@ -73,6 +74,8 @@ export class PaginaLancamentos {
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(LancamentosService);
+  private readonly rota = inject(ActivatedRoute);
+  private readonly roteador = inject(Router);
   private readonly campoBusca = viewChild<ElementRef<HTMLInputElement>>('campoBusca');
   private listagem?: Subscription;
   private readonly buscaDigitada = new Subject<string>();
@@ -162,6 +165,19 @@ export class PaginaLancamentos {
       .pipe(takeUntilDestroyed())
       .subscribe({ next: (c) => this.categorias.set(c), error: () => undefined });
     this.carregar();
+    this.abrirNovoPorParametro();
+  }
+
+  /** O botão + do layout leva a `/lancamentos?novo=1`: abre o T07 e retira o parâmetro da URL. */
+  private abrirNovoPorParametro(): void {
+    if (this.rota.snapshot.queryParamMap.get('novo') !== '1') return;
+    void this.roteador.navigate([], {
+      relativeTo: this.rota,
+      queryParams: { novo: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.novo();
   }
 
   protected carregar(): void {
