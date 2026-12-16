@@ -245,6 +245,18 @@
                       {{ sinal(item) }}{{ formatarMoeda(item.valor) }}
                     </span>
                     <span class="acoes">
+                      @if (pagavel(item)) {
+                        <button
+                          type="button"
+                          matIconButton
+                          [attr.aria-label]="'Marcar ' + item.descricao + ' como pago'"
+                          [attr.data-testid]="'btn-pagar-' + item.id"
+                          [disabled]="pagando().has(item.id)"
+                          (click)="pagar(item)"
+                        >
+                          <mat-icon aria-hidden="true">check_circle</mat-icon>
+                        </button>
+                      }
                       @if (editavel(item)) {
                         <button
                           type="button"
