@@ -26,7 +26,7 @@ const CAMPOS = ['valor', 'contaOrigemId', 'contaDestinoId', 'data', 'descricao']
 
 /** Abre o diálogo T08; em celular ele ocupa a tela toda. */
 export function abrirDialogoTransferencia(dialog: MatDialog, breakpoints: BreakpointObserver) {
-  const config = configDialogoFormulario(breakpoints, 'input-valor-transferencia');
+  const config = configDialogoFormulario(breakpoints, 'select-origem-transferencia');
   return dialog.open<DialogoTransferencia, void, Transferencia>(DialogoTransferencia, config);
 }
 

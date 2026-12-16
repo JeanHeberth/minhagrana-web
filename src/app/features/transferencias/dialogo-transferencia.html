@@ -1,6 +1,6 @@
 <div class="dialogo" data-testid="dialogo-transferencia">
   <header class="cabecalho">
-    <h2 mat-dialog-title>Nova transferência</h2>
+    <h2 mat-dialog-title>Transferir entre contas</h2>
     <button
       type="button"
       class="fechar"
@@ -22,6 +22,9 @@
   </header>
   <form [formGroup]="form" (ngSubmit)="salvar()" [attr.aria-busy]="salvando()" novalidate>
     <mat-dialog-content>
+      <p data-testid="subtitulo-transferencia">
+        Move dinheiro entre suas contas. Não conta como receita nem despesa.
+      </p>
       @if (erroGeral()) {
         <p class="faixa-erro" role="alert" data-testid="erro-geral-transferencia">
           {{ erroGeral() }}
@@ -48,21 +51,6 @@
           Cadastre ao menos duas contas ativas para transferir.
         </p>
       }
-
-      <mat-form-field appearance="outline" class="valor-campo">
-        <mat-label>Valor</mat-label>
-        <input
-          matInput
-          inputmode="numeric"
-          autocomplete="off"
-          formControlName="valor"
-          placeholder="R$ 0,00"
-          data-testid="input-valor-transferencia"
-          [readonly]="salvando()"
-          (input)="mascarar($event)"
-        />
-        <mat-error data-testid="erro-valor-transferencia">{{ erroDe('valor') }}</mat-error>
-      </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>Conta de origem</mat-label>
@@ -94,6 +82,21 @@
         <mat-error data-testid="erro-destino-transferencia">{{
           erroDe('contaDestinoId')
         }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="valor-campo">
+        <mat-label>Valor</mat-label>
+        <input
+          matInput
+          inputmode="numeric"
+          autocomplete="off"
+          formControlName="valor"
+          placeholder="R$ 0,00"
+          data-testid="input-valor-transferencia"
+          [readonly]="salvando()"
+          (input)="mascarar($event)"
+        />
+        <mat-error data-testid="erro-valor-transferencia">{{ erroDe('valor') }}</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
