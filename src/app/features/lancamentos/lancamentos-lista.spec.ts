@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PaginaLancamentos } from './pagina-lancamentos';
@@ -67,6 +68,7 @@ describe('MG-63 / T06 Lançamentos', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         {
           provide: BreakpointObserver,
           useValue: {
@@ -177,6 +179,45 @@ describe('MG-63 / T06 Lançamentos', () => {
     expect(q('lancamento-l1')).toBeNull();
     expect(q<HTMLSelectElement>('select-filtro-tipo')?.value).toBe('DESPESA');
   });
+
+  it.each([
+    { celular: false, vazio: false },
+    { celular: true, vazio: true },
+  ])(
+    'MG-147 oculta o mês anterior no erro e recarrega o novo mês (celular=$celular)',
+    async ({ celular, vazio }) => {
+      montar(celular);
+      if (vazio) {
+        await carregar([], { totais: { receitas: 0, despesas: 0, resultado: 0 } });
+      } else {
+        await carregar([mercado]);
+      }
+
+      clicar('btn-mes-proximo');
+      const params = { inicio: `${mesProximo}-01`, page: '0' };
+      listar(params).flush(null, { status: 503, statusText: 'Indisponível' });
+      await atualizar();
+      expect(q('lancamento-l1')).toBeNull();
+      expect(q('lancamentos-vazio-mes')).toBeNull();
+      expect(q('total-receitas')).toBeNull();
+      expect(q('total-despesas')).toBeNull();
+      expect(q('total-resultado')).toBeNull();
+      expect(q('erro-lancamentos')?.textContent).toContain(
+        'Não foi possível carregar os lançamentos.',
+      );
+
+      clicar('btn-tentar-novamente');
+      listar(params).flush(
+        pagina([{ ...salario, data: `${mesProximo}-05` }], {
+          totais: { receitas: 8500, despesas: 0, resultado: 8500 },
+        }),
+      );
+      await atualizar();
+      expect(q('erro-lancamentos')).toBeNull();
+      expect(q('lancamento-l3')).not.toBeNull();
+      expect(q('total-resultado')?.textContent).toContain('8.500,00');
+    },
+  );
 
   it('MG-63 / TS-003 combina filtros de conta, categoria, tipo e situação', async () => {
     montar();
@@ -364,5 +405,50 @@ describe('MG-63 / T06 Lançamentos', () => {
     expect(document.querySelector('[data-testid="dialogo-lancamento"]')).not.toBeNull();
     // O diálogo carrega contas e categorias próprias.
     for (const r of http.match(() => true)) r.flush([]);
+  });
+});
+
+describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
+  function montarComRota(query: Record<string, string>) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+        },
+        {
+          provide: BreakpointObserver,
+          useValue: {
+            observe: () => of({ matches: false, breakpoints: {} }),
+            isMatched: () => false,
+          },
+        },
+      ],
+    });
+    const dialog = TestBed.inject(MatDialog);
+    const abrir = vi
+      .spyOn(dialog, 'open')
+      .mockReturnValue({ afterClosed: () => of(undefined) } as never);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    TestBed.createComponent(PaginaLancamentos);
+    return { abrir, navegar };
+  }
+
+  it('com novo=1 abre o diálogo e retira o parâmetro da URL', () => {
+    const { abrir, navegar } = montarComRota({ novo: '1' });
+    expect(abrir).toHaveBeenCalledTimes(1);
+    expect(navegar).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { novo: null }, replaceUrl: true }),
+    );
+  });
+
+  it('sem novo=1 não abre o diálogo', () => {
+    const { abrir, navegar } = montarComRota({});
+    expect(abrir).not.toHaveBeenCalled();
+    expect(navegar).not.toHaveBeenCalled();
   });
 });
