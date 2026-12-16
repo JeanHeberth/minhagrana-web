@@ -78,11 +78,19 @@ describe('Shell', () => {
     expect(el.querySelectorAll('[data-testid="btn-sair"]').length).toBe(1);
   });
 
-  it('MG-126 celular: Sair continua no cabeçalho e o botão flutuante existe', () => {
+  it('MG-140 celular: exibe a tela sem linha de sessão e permite sair por Mais', () => {
     estado.next({ matches: true, breakpoints: {} });
     const el = criar();
-    expect(el.querySelector('.acoes-sessao [data-testid="btn-sair"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="menu-lateral"]')).toBeNull();
-    expect(el.querySelectorAll('[data-testid="btn-sair"]').length).toBe(1);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne((r) => r.url.endsWith('/v1/usuarios/me')).flush({ nome: 'Pessoa Exemplo' });
+    TestBed.tick();
+    expect(el.querySelector('main')?.firstElementChild?.tagName).toBe('ROUTER-OUTLET');
+    expect(el.textContent).not.toContain('Pessoa Exemplo');
+    expect(el.querySelector('[data-testid="btn-sair"]')).toBeNull();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="nav-mais"]')!.click();
+    TestBed.tick();
+    document.querySelector<HTMLButtonElement>('[data-testid="btn-sair"]')!.click();
+    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/logout'));
   });
 });

@@ -16,18 +16,3 @@
     background: linear-gradient(#fff 0 88px, transparent 88px);
   }
 }
-
-.acoes-sessao {
-  position: absolute;
-  top: 4px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-
-.nome-usuario {
-  font: var(--mat-sys-label-large);
-  overflow-wrap: anywhere;
-}
