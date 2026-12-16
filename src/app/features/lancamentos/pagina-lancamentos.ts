@@ -12,6 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription, debounceTime, finalize, map } from 'rxjs';
@@ -65,7 +66,7 @@ type Situacao = '' | 'PAGO' | 'PENDENTE';
 
 @Component({
   selector: 'app-pagina-lancamentos',
-  imports: [MatButtonModule, MatIconModule, MatInputModule],
+  imports: [MatButtonModule, MatIconModule, MatInputModule, MatMenuModule],
   templateUrl: './pagina-lancamentos.html',
   styleUrl: './pagina-lancamentos.scss',
 })
@@ -100,6 +101,11 @@ export class PaginaLancamentos {
   /** Mês de 0 a 11. */
   protected readonly mes = signal(this.hoje.getMonth());
   protected readonly rotuloMes = computed(() => `${MESES[this.mes()]} ${this.ano()}`);
+
+  /** Rótulo curto do chip de mês no celular, ex.: "Jan 2027". */
+  protected readonly rotuloMesCurto = computed(
+    () => `${MESES[this.mes()].slice(0, 3)} ${this.ano()}`,
+  );
 
   protected readonly contaId = signal('');
   protected readonly categoriaId = signal('');
@@ -227,6 +233,13 @@ export class PaginaLancamentos {
       this.mes.set(data.getMonth());
       this.dados.set(null);
     });
+  }
+
+  /** Opção "Mês atual" do chip no celular: reaproveita mudarMes com a distância até hoje. */
+  protected irParaMesAtual(): void {
+    const hoje = new Date();
+    const delta = (hoje.getFullYear() - this.ano()) * 12 + hoje.getMonth() - this.mes();
+    if (delta !== 0) this.mudarMes(delta);
   }
 
   protected escolherConta(valor: string): void {

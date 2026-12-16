@@ -256,3 +256,14 @@ p {
     }
   }
 }
+
+.chip-mes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding-inline-end: 0.375rem;
+}
+
+.transferir {
+  margin-inline-start: auto;
+}
