@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { PaginaLancamentos } from '../lancamentos/pagina-lancamentos';
 
@@ -54,7 +55,7 @@ describe('MG-71 diálogo de transferência (T08)', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PaginaLancamentos);
@@ -210,7 +211,7 @@ describe('MG-71 diálogo de transferência (T08)', () => {
 describe('MG-71 carga de contas do diálogo', () => {
   it('erro ao carregar contas mostra Tentar novamente e bloqueia o envio', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(PaginaLancamentos);
