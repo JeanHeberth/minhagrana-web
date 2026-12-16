@@ -92,6 +92,8 @@ export class PaginaLancamentos {
   /** Resultado de editar ou excluir, anunciado como status. */
   protected readonly aviso = signal('');
   protected readonly avisoErro = signal('');
+  /** Ids com o pagamento em andamento: o botão fica desabilitado para evitar duplo envio. */
+  protected readonly pagando = signal<ReadonlySet<string>>(new Set());
 
   protected readonly hoje = new Date();
   protected readonly ano = signal(this.hoje.getFullYear());
@@ -360,6 +362,47 @@ export class PaginaLancamentos {
               : 'Não foi possível excluir o lançamento. Tente novamente.',
           );
           if (naoExiste) this.carregar();
+        },
+      });
+  }
+
+  /** Só lançamento pendente pode ser marcado como pago. */
+  protected pagavel(item: Lancamento): boolean {
+    return !item.pago;
+  }
+
+  protected pagar(item: Lancamento): void {
+    if (this.pagando().has(item.id)) return;
+    this.aviso.set('');
+    this.avisoErro.set('');
+    this.pagando.update((ids) => new Set(ids).add(item.id));
+    this.api
+      .pagar(item.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() =>
+          this.pagando.update((ids) => {
+            const restantes = new Set(ids);
+            restantes.delete(item.id);
+            return restantes;
+          }),
+        ),
+      )
+      .subscribe({
+        next: () => {
+          this.ultimo.set(null);
+          this.aviso.set(`Lançamento “${item.descricao}” marcado como pago.`);
+          // Recarrega para a lista, os filtros e os totais virem da API.
+          this.carregar();
+        },
+        error: (erro: HttpErrorResponse) => {
+          if (erro.status === 401) return;
+          // O item continua como estava na lista.
+          this.avisoErro.set(
+            erro.status === 404
+              ? 'Este lançamento não existe mais. Não foi possível marcá-lo como pago.'
+              : 'Não foi possível marcar o lançamento como pago. Tente novamente.',
+          );
         },
       });
   }
