@@ -95,6 +95,20 @@ describe('Relatórios (T12)', () => {
     expect(q('linha-mes-2026-12')!.textContent).toContain('3.268,10');
   });
 
+  it('limita a largura do gráfico e mantém a tabela de evolução em rolagem própria (MG-173)', () => {
+    const { fixture, q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    fixture.detectChanges();
+
+    const svg = q('grafico-evolucao') as unknown as SVGElement;
+    expect(svg.style.maxInlineSize).toBe(`${evolucao.meses.length * 48 * 1.25}px`);
+    const tabela = q('tabela-evolucao')!;
+    expect(tabela.classList).toContain('tabela-evolucao');
+    expect(tabela.parentElement!.classList).toContain('rolagem-tabela');
+    expect(q('linha-mes-2026-12')!.querySelector('th')!.textContent!.trim()).toBe('12/2026');
+  });
+
   it('mostra estado vazio sem lançamentos', () => {
     const { fixture, q } = montar();
     reqCategorias().flush({ ...categorias, total: 0, itens: [] });

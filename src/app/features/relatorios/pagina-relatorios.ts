@@ -21,6 +21,8 @@ import {
 const RAIO = 15.9155; // circunferência = 100, o dasharray vira percentual direto.
 const LARGURA_MES = 48;
 const ALTURA_GRAFICO = 200;
+/** Limita a ampliação do SVG em telas largas: o rótulo de 11 px chega a ~14 px, não a ~37 px. */
+const ESCALA_GRAFICO = 1.25;
 const ALTURA_ROTULOS = 26;
 const TOPO = 8;
 
@@ -91,6 +93,7 @@ export class PaginaRelatorios {
   protected readonly maxData = dataMaxima();
   protected readonly raio = RAIO;
   protected readonly larguraMes = LARGURA_MES;
+  protected readonly escalaGrafico = ESCALA_GRAFICO;
   protected readonly alturaGrafico = ALTURA_GRAFICO;
   protected readonly yRotulo = ALTURA_GRAFICO - 8;
 
