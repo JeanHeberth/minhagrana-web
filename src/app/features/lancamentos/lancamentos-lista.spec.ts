@@ -8,7 +8,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PaginaLancamentos } from './pagina-lancamentos';
 
@@ -491,6 +491,7 @@ describe('MG-63 / T06 Lançamentos', () => {
 
 describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
   function montarComRota(query: Record<string, string>) {
+    const params = new BehaviorSubject(convertToParamMap(query));
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -498,7 +499,10 @@ describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap(query) },
+            queryParamMap: params.asObservable(),
+          },
         },
         {
           provide: BreakpointObserver,
@@ -515,7 +519,7 @@ describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
       .mockReturnValue({ afterClosed: () => of(undefined) } as never);
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     TestBed.createComponent(PaginaLancamentos);
-    return { abrir, navegar };
+    return { abrir, navegar, params };
   }
 
   it('com novo=1 abre o diálogo e retira o parâmetro da URL', () => {
@@ -531,5 +535,26 @@ describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
     const { abrir, navegar } = montarComRota({});
     expect(abrir).not.toHaveBeenCalled();
     expect(navegar).not.toHaveBeenCalled();
+  });
+
+  it('MG-161 já em /lancamentos, navegar para ?novo=1 sem recriar o componente abre o diálogo', () => {
+    const { abrir, navegar, params } = montarComRota({});
+    expect(abrir).not.toHaveBeenCalled();
+
+    params.next(convertToParamMap({ novo: '1' }));
+
+    expect(abrir).toHaveBeenCalledTimes(1);
+    expect(navegar).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { novo: null }, replaceUrl: true }),
+    );
+
+    // Com o parâmetro já retirado da URL, o diálogo não reabre.
+    params.next(convertToParamMap({}));
+    expect(abrir).toHaveBeenCalledTimes(1);
+
+    // Um segundo toque no + volta a abrir.
+    params.next(convertToParamMap({ novo: '1' }));
+    expect(abrir).toHaveBeenCalledTimes(2);
   });
 });

@@ -173,12 +173,15 @@ export class PaginaLancamentos {
       .pipe(takeUntilDestroyed())
       .subscribe({ next: (c) => this.categorias.set(c), error: () => undefined });
     this.carregar();
-    this.abrirNovoPorParametro();
+    // O componente é reaproveitado na mesma rota: reage a cada mudança do parâmetro, não só à criação.
+    this.rota.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => this.abrirNovoPorParametro(params.get('novo')));
   }
 
   /** O botão + do layout leva a `/lancamentos?novo=1`: abre o T07 e retira o parâmetro da URL. */
-  private abrirNovoPorParametro(): void {
-    if (this.rota.snapshot.queryParamMap.get('novo') !== '1') return;
+  private abrirNovoPorParametro(novo: string | null): void {
+    if (novo !== '1') return;
     void this.roteador.navigate([], {
       relativeTo: this.rota,
       queryParams: { novo: null },
