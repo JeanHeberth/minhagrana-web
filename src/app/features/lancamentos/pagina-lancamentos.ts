@@ -222,9 +222,10 @@ export class PaginaLancamentos {
       });
   }
 
-  /** Mudar mês ou filtro volta à primeira página. */
+  /** Mudar mês ou filtro volta à primeira página e limpa o erro de uma ação anterior (MG-159). */
   private aplicar(mudanca: () => void): void {
     mudanca();
+    this.avisoErro.set('');
     this.pagina.set(0);
     this.carregar();
   }

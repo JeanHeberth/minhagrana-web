@@ -267,3 +267,43 @@ p {
 .transferir {
   margin-inline-start: auto;
 }
+
+/* MG-159: no celular a linha tem 3 ações; elas vão para uma linha própria e a descrição fica legível. */
+@media (max-width: 600px) {
+  .lista li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'avatar texto valor'
+      'acoes acoes acoes';
+    align-items: center;
+    padding-block: 0.5rem 0.25rem;
+  }
+
+  .avatar {
+    grid-area: avatar;
+  }
+
+  .texto {
+    grid-area: texto;
+  }
+
+  .valor {
+    grid-area: valor;
+  }
+
+  .acoes {
+    grid-area: acoes;
+    justify-content: flex-end;
+  }
+
+  .descricao {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
