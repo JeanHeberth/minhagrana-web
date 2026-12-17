@@ -8,7 +8,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PaginaLancamentos } from './pagina-lancamentos';
 
@@ -118,6 +118,16 @@ describe('MG-63 / T06 Lançamentos', () => {
         Object.entries(params).every(([k, v]) => r.params.get(k) === v),
     );
 
+  /** Abre o menu do chip de mês (celular) e escolhe uma opção, que vive no overlay. */
+  async function escolherOpcaoMes(id: string) {
+    clicar('chip-mes');
+    await atualizar();
+    const opcao = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    if (!opcao) throw new Error(`Ausente: ${id}`);
+    opcao.click();
+    fixture.detectChanges();
+  }
+
   async function carregar(content: unknown[] = [mercado, uber, salario], extra = {}) {
     listar().flush(pagina(content, extra));
     await atualizar();
@@ -193,7 +203,11 @@ describe('MG-63 / T06 Lançamentos', () => {
         await carregar([mercado]);
       }
 
-      clicar('btn-mes-proximo');
+      if (celular) {
+        await escolherOpcaoMes('opcao-mes-proximo');
+      } else {
+        clicar('btn-mes-proximo');
+      }
       const params = { inicio: `${mesProximo}-01`, page: '0' };
       listar(params).flush(null, { status: 503, statusText: 'Indisponível' });
       await atualizar();
@@ -397,6 +411,73 @@ describe('MG-63 / T06 Lançamentos', () => {
     expect(q('select-filtro-tipo')).not.toBeNull();
   });
 
+  describe('MG-153 cabeçalho mobile', () => {
+    it('no celular o cabeçalho tem só título e chip de mês, sem setas, Transferir nem Novo lançamento', async () => {
+      montar(true);
+      await carregar();
+      const cabecalho = el.querySelector('header')!;
+      expect(cabecalho.querySelector('h1')?.textContent).toContain('Lançamentos');
+      expect(q('chip-mes')?.textContent).toMatch(/[A-Z][a-zç]{2} \d{4}/);
+      expect(cabecalho.querySelector('[data-testid="btn-transferir"]')).toBeNull();
+      expect(cabecalho.querySelector('[data-testid="btn-novo-lancamento-pagina"]')).toBeNull();
+      expect(q('btn-mes-anterior')).toBeNull();
+      expect(q('btn-mes-proximo')).toBeNull();
+      expect(q('btn-novo-lancamento-pagina')).toBeNull();
+      // Transferir fica abaixo do cabeçalho, na linha dos filtros recolhidos.
+      expect(q('btn-transferir')?.parentElement).toBe(q('btn-filtros')?.parentElement);
+    });
+
+    it('o chip abre o menu e Mês anterior e Próximo mês trocam o mês e recarregam a lista', async () => {
+      montar(true);
+      await carregar();
+      const rotuloInicial = q('chip-mes')?.textContent?.trim();
+
+      await escolherOpcaoMes('opcao-mes-proximo');
+      listar({ inicio: `${mesProximo}-01`, page: '0' }).flush(pagina([salario]));
+      await atualizar();
+      expect(q('chip-mes')?.textContent?.trim()).not.toBe(rotuloInicial);
+
+      await escolherOpcaoMes('opcao-mes-anterior');
+      listar({ page: '0' }).flush(pagina([mercado]));
+      await atualizar();
+      expect(q('chip-mes')?.textContent?.trim()).toBe(rotuloInicial);
+    });
+
+    it('Mês atual volta ao mês corrente depois de navegar', async () => {
+      montar(true);
+      await carregar();
+      const rotuloInicial = q('chip-mes')?.textContent?.trim();
+      await escolherOpcaoMes('opcao-mes-proximo');
+      listar({ inicio: `${mesProximo}-01` }).flush(pagina([]));
+      await atualizar();
+
+      await escolherOpcaoMes('opcao-mes-atual');
+      listar({ page: '0' }).flush(pagina([mercado]));
+      await atualizar();
+      expect(q('chip-mes')?.textContent?.trim()).toBe(rotuloInicial);
+    });
+
+    it('Transferir abaixo do cabeçalho abre o diálogo de transferência', async () => {
+      montar(true);
+      await carregar();
+      clicar('btn-transferir');
+      await atualizar();
+      expect(document.querySelector('[data-testid="dialogo-transferencia"]')).not.toBeNull();
+      for (const r of http.match(() => true)) r.flush([]);
+    });
+
+    it('no desktop mantém setas, Transferir e Novo lançamento no cabeçalho e sem chip', async () => {
+      montar(false);
+      await carregar();
+      expect(q('chip-mes')).toBeNull();
+      expect(q('btn-mes-anterior')).not.toBeNull();
+      expect(q('btn-mes-proximo')).not.toBeNull();
+      expect(q('btn-transferir')).not.toBeNull();
+      expect(q('btn-novo-lancamento-pagina')).not.toBeNull();
+      expect(q('select-filtro-tipo')).not.toBeNull();
+    });
+  });
+
   it('MG-63 mantém o botão da página abrindo o diálogo de lançamento', async () => {
     montar();
     await carregar();
@@ -410,6 +491,7 @@ describe('MG-63 / T06 Lançamentos', () => {
 
 describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
   function montarComRota(query: Record<string, string>) {
+    const params = new BehaviorSubject(convertToParamMap(query));
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -417,7 +499,10 @@ describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap(query) },
+            queryParamMap: params.asObservable(),
+          },
         },
         {
           provide: BreakpointObserver,
@@ -434,7 +519,7 @@ describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
       .mockReturnValue({ afterClosed: () => of(undefined) } as never);
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     TestBed.createComponent(PaginaLancamentos);
-    return { abrir, navegar };
+    return { abrir, navegar, params };
   }
 
   it('com novo=1 abre o diálogo e retira o parâmetro da URL', () => {
@@ -450,5 +535,26 @@ describe('MG-157 novo=1 abre o diálogo de novo lançamento', () => {
     const { abrir, navegar } = montarComRota({});
     expect(abrir).not.toHaveBeenCalled();
     expect(navegar).not.toHaveBeenCalled();
+  });
+
+  it('MG-161 já em /lancamentos, navegar para ?novo=1 sem recriar o componente abre o diálogo', () => {
+    const { abrir, navegar, params } = montarComRota({});
+    expect(abrir).not.toHaveBeenCalled();
+
+    params.next(convertToParamMap({ novo: '1' }));
+
+    expect(abrir).toHaveBeenCalledTimes(1);
+    expect(navegar).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { novo: null }, replaceUrl: true }),
+    );
+
+    // Com o parâmetro já retirado da URL, o diálogo não reabre.
+    params.next(convertToParamMap({}));
+    expect(abrir).toHaveBeenCalledTimes(1);
+
+    // Um segundo toque no + volta a abrir.
+    params.next(convertToParamMap({ novo: '1' }));
+    expect(abrir).toHaveBeenCalledTimes(2);
   });
 });

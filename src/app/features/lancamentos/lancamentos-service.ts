@@ -116,6 +116,11 @@ export class LancamentosService {
     return this.http.put<Lancamento>(`${url}/${id}`, lancamento);
   }
 
+  /** Marca como pago; sem corpo a API usa a data do lançamento como data do pagamento. */
+  pagar(id: string): Observable<Lancamento> {
+    return this.http.patch<Lancamento>(`${url}/${id}/pagar`, {});
+  }
+
   /** O `escopo` só vale para parcelas; sem ele a API assume ESTA. */
   excluir(id: string, escopo?: EscopoExclusao): Observable<void> {
     const params = escopo ? new HttpParams().set('escopo', escopo) : undefined;

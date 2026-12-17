@@ -12,6 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription, debounceTime, finalize, map } from 'rxjs';
@@ -65,7 +66,7 @@ type Situacao = '' | 'PAGO' | 'PENDENTE';
 
 @Component({
   selector: 'app-pagina-lancamentos',
-  imports: [MatButtonModule, MatIconModule, MatInputModule],
+  imports: [MatButtonModule, MatIconModule, MatInputModule, MatMenuModule],
   templateUrl: './pagina-lancamentos.html',
   styleUrl: './pagina-lancamentos.scss',
 })
@@ -92,12 +93,19 @@ export class PaginaLancamentos {
   /** Resultado de editar ou excluir, anunciado como status. */
   protected readonly aviso = signal('');
   protected readonly avisoErro = signal('');
+  /** Ids com o pagamento em andamento: o botão fica desabilitado para evitar duplo envio. */
+  protected readonly pagando = signal<ReadonlySet<string>>(new Set());
 
   protected readonly hoje = new Date();
   protected readonly ano = signal(this.hoje.getFullYear());
   /** Mês de 0 a 11. */
   protected readonly mes = signal(this.hoje.getMonth());
   protected readonly rotuloMes = computed(() => `${MESES[this.mes()]} ${this.ano()}`);
+
+  /** Rótulo curto do chip de mês no celular, ex.: "Jan 2027". */
+  protected readonly rotuloMesCurto = computed(
+    () => `${MESES[this.mes()].slice(0, 3)} ${this.ano()}`,
+  );
 
   protected readonly contaId = signal('');
   protected readonly categoriaId = signal('');
@@ -165,12 +173,15 @@ export class PaginaLancamentos {
       .pipe(takeUntilDestroyed())
       .subscribe({ next: (c) => this.categorias.set(c), error: () => undefined });
     this.carregar();
-    this.abrirNovoPorParametro();
+    // O componente é reaproveitado na mesma rota: reage a cada mudança do parâmetro, não só à criação.
+    this.rota.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => this.abrirNovoPorParametro(params.get('novo')));
   }
 
   /** O botão + do layout leva a `/lancamentos?novo=1`: abre o T07 e retira o parâmetro da URL. */
-  private abrirNovoPorParametro(): void {
-    if (this.rota.snapshot.queryParamMap.get('novo') !== '1') return;
+  private abrirNovoPorParametro(novo: string | null): void {
+    if (novo !== '1') return;
     void this.roteador.navigate([], {
       relativeTo: this.rota,
       queryParams: { novo: null },
@@ -211,9 +222,10 @@ export class PaginaLancamentos {
       });
   }
 
-  /** Mudar mês ou filtro volta à primeira página. */
+  /** Mudar mês ou filtro volta à primeira página e limpa o erro de uma ação anterior (MG-159). */
   private aplicar(mudanca: () => void): void {
     mudanca();
+    this.avisoErro.set('');
     this.pagina.set(0);
     this.carregar();
   }
@@ -225,6 +237,13 @@ export class PaginaLancamentos {
       this.mes.set(data.getMonth());
       this.dados.set(null);
     });
+  }
+
+  /** Opção "Mês atual" do chip no celular: reaproveita mudarMes com a distância até hoje. */
+  protected irParaMesAtual(): void {
+    const hoje = new Date();
+    const delta = (hoje.getFullYear() - this.ano()) * 12 + hoje.getMonth() - this.mes();
+    if (delta !== 0) this.mudarMes(delta);
   }
 
   protected escolherConta(valor: string): void {
@@ -360,6 +379,47 @@ export class PaginaLancamentos {
               : 'Não foi possível excluir o lançamento. Tente novamente.',
           );
           if (naoExiste) this.carregar();
+        },
+      });
+  }
+
+  /** Só lançamento pendente pode ser marcado como pago. */
+  protected pagavel(item: Lancamento): boolean {
+    return !item.pago;
+  }
+
+  protected pagar(item: Lancamento): void {
+    if (this.pagando().has(item.id)) return;
+    this.aviso.set('');
+    this.avisoErro.set('');
+    this.pagando.update((ids) => new Set(ids).add(item.id));
+    this.api
+      .pagar(item.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() =>
+          this.pagando.update((ids) => {
+            const restantes = new Set(ids);
+            restantes.delete(item.id);
+            return restantes;
+          }),
+        ),
+      )
+      .subscribe({
+        next: () => {
+          this.ultimo.set(null);
+          this.aviso.set(`Lançamento “${item.descricao}” marcado como pago.`);
+          // Recarrega para a lista, os filtros e os totais virem da API.
+          this.carregar();
+        },
+        error: (erro: HttpErrorResponse) => {
+          if (erro.status === 401) return;
+          // O item continua como estava na lista.
+          this.avisoErro.set(
+            erro.status === 404
+              ? 'Este lançamento não existe mais. Não foi possível marcá-lo como pago.'
+              : 'Não foi possível marcar o lançamento como pago. Tente novamente.',
+          );
         },
       });
   }
