@@ -1,0 +1,243 @@
+<section class="relatorios" data-testid="pagina-relatorios">
+  <header class="topo">
+    <h1>Relatórios</h1>
+    <button
+      type="button"
+      matButton="filled"
+      data-testid="btn-exportar-csv"
+      [disabled]="!!erroPeriodo() || exportando()"
+      (click)="exportar()"
+    >
+      <mat-icon aria-hidden="true">download</mat-icon>
+      {{ exportando() ? 'Exportando…' : 'Exportar CSV' }}
+    </button>
+  </header>
+
+  <div class="filtros" role="group" aria-label="Período" data-testid="filtro-periodo">
+    <label class="campo">
+      <span>De</span>
+      <input
+        type="date"
+        [value]="inicio()"
+        [min]="minData"
+        [max]="maxData"
+        [attr.aria-invalid]="erroPeriodo() ? 'true' : null"
+        data-testid="input-data-inicio"
+        (change)="alterarData('inicio', $event)"
+      />
+    </label>
+    <label class="campo">
+      <span>Até</span>
+      <input
+        type="date"
+        [value]="fim()"
+        [min]="minData"
+        [max]="maxData"
+        [attr.aria-invalid]="erroPeriodo() ? 'true' : null"
+        data-testid="input-data-fim"
+        (change)="alterarData('fim', $event)"
+      />
+    </label>
+  </div>
+  @if (erroPeriodo()) {
+    <p class="erro" role="alert" data-testid="erro-periodo">{{ erroPeriodo() }}</p>
+  }
+  @if (erroExportacao()) {
+    <p class="erro" role="alert" data-testid="erro-exportacao">{{ erroExportacao() }}</p>
+  }
+
+  <section class="bloco" aria-labelledby="titulo-categorias" data-testid="relatorio-categorias">
+    <div class="cabecalho-bloco">
+      <h2 id="titulo-categorias">Por categoria</h2>
+      <mat-button-toggle-group
+        aria-label="Tipo"
+        [value]="tipo()"
+        (change)="trocarTipo($event.value)"
+        data-testid="grupo-tipo-relatorio"
+      >
+        <mat-button-toggle value="DESPESA" data-testid="aba-despesa">Despesas</mat-button-toggle>
+        <mat-button-toggle value="RECEITA" data-testid="aba-receita">Receitas</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    @if (erroPeriodo()) {
+      <p data-testid="categorias-periodo-invalido">Corrija o período para ver o relatório.</p>
+    } @else if (carregandoCategorias() && !categorias()) {
+      <p role="status" data-testid="categorias-carregando">Carregando o relatório…</p>
+    } @else if (erroCategorias()) {
+      <p class="erro" role="alert" data-testid="erro-categorias">
+        Não foi possível carregar o relatório por categoria.
+      </p>
+      <button
+        type="button"
+        matButton="filled"
+        data-testid="btn-tentar-novamente-categorias"
+        (click)="carregarCategorias()"
+      >
+        Tentar novamente
+      </button>
+    } @else if (categorias(); as c) {
+      @if (c.itens.length === 0) {
+        <p data-testid="categorias-vazio">
+          Nenhuma {{ tipo() === 'DESPESA' ? 'despesa' : 'receita' }} paga no período.
+        </p>
+      } @else {
+        <p class="total" data-testid="categorias-total">
+          Total de {{ rotuloTipo() }}: <strong>{{ moeda(c.total) }}</strong>
+        </p>
+        <div class="grafico">
+          <svg
+            viewBox="0 0 42 42"
+            role="img"
+            [attr.aria-label]="'Gráfico de rosca com as ' + rotuloTipo() + ' pagas por categoria'"
+            data-testid="grafico-rosca"
+          >
+            <circle class="trilho" cx="21" cy="21" [attr.r]="raio" />
+            @for (fatia of fatias(); track fatia.categoria.id) {
+              <circle
+                class="fatia"
+                cx="21"
+                cy="21"
+                [attr.r]="raio"
+                [attr.stroke]="fatia.cor"
+                [attr.stroke-dasharray]="fatia.percentual + ' ' + (100 - fatia.percentual)"
+                [attr.stroke-dashoffset]="25 - fatia.inicio"
+                [attr.data-testid]="'fatia-' + fatia.categoria.id"
+              />
+            }
+          </svg>
+          <table class="tabela" data-testid="tabela-categorias">
+            <caption class="so-leitor">
+              Valor e percentual por categoria
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Categoria</th>
+                <th scope="col" class="num">Valor</th>
+                <th scope="col" class="num">%</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fatia of fatias(); track fatia.categoria.id) {
+                <tr [attr.data-testid]="'linha-categoria-' + fatia.categoria.id">
+                  <th scope="row">
+                    <span class="cel-categoria">
+                      <span class="cor" [style.background]="fatia.cor" aria-hidden="true"></span>
+                      <span data-testid="categoria-nome">{{ fatia.categoria.nome }}</span>
+                    </span>
+                  </th>
+                  <td class="num" data-testid="categoria-valor">{{ moeda(fatia.valor) }}</td>
+                  <td class="num" data-testid="categoria-percentual">
+                    {{ percentualTexto(fatia.percentual) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
+
+  <section class="bloco" aria-labelledby="titulo-evolucao" data-testid="relatorio-evolucao">
+    <div class="cabecalho-bloco">
+      <h2 id="titulo-evolucao">Evolução mensal</h2>
+      <mat-button-toggle-group
+        aria-label="Quantidade de meses"
+        [value]="meses()"
+        (change)="trocarMeses($event.value)"
+        data-testid="grupo-meses"
+      >
+        <mat-button-toggle [value]="6" data-testid="btn-meses-6">6 meses</mat-button-toggle>
+        <mat-button-toggle [value]="12" data-testid="btn-meses-12">12 meses</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    @if (carregandoEvolucao() && !evolucao()) {
+      <p role="status" data-testid="evolucao-carregando">Carregando a evolução…</p>
+    } @else if (erroEvolucao()) {
+      <p class="erro" role="alert" data-testid="erro-evolucao">
+        Não foi possível carregar a evolução mensal.
+      </p>
+      <button
+        type="button"
+        matButton="filled"
+        data-testid="btn-tentar-novamente-evolucao"
+        (click)="carregarEvolucao()"
+      >
+        Tentar novamente
+      </button>
+    } @else if (evolucao(); as e) {
+      @if (evolucaoVazia()) {
+        <p data-testid="evolucao-vazio">Sem movimento nos últimos {{ meses() }} meses.</p>
+      } @else {
+        <ul class="legenda-barras" aria-hidden="true">
+          <li><span class="cor receitas"></span> Receitas</li>
+          <li><span class="cor despesas"></span> Despesas</li>
+        </ul>
+        <div class="rolagem">
+          <svg
+            class="barras"
+            [attr.viewBox]="'0 0 ' + larguraGrafico() + ' ' + alturaGrafico"
+            [style.min-inline-size.rem]="barras().length * 3"
+            [style.max-inline-size.px]="larguraGrafico() * escalaGrafico"
+            role="img"
+            aria-label="Gráfico de barras com receitas e despesas por mês"
+            data-testid="grafico-evolucao"
+          >
+            @for (b of barras(); track b.mes) {
+              <g [attr.data-testid]="'barra-' + b.mes">
+                <rect
+                  class="receitas"
+                  [attr.x]="b.x + 6"
+                  [attr.y]="b.receitas.y"
+                  width="16"
+                  [attr.height]="b.receitas.altura"
+                  data-testid="barra-receitas"
+                />
+                <rect
+                  class="despesas"
+                  [attr.x]="b.x + 26"
+                  [attr.y]="b.despesas.y"
+                  width="16"
+                  [attr.height]="b.despesas.altura"
+                  data-testid="barra-despesas"
+                />
+                <text [attr.x]="b.x + 24" [attr.y]="yRotulo" text-anchor="middle">
+                  {{ b.rotulo }}
+                </text>
+              </g>
+            }
+          </svg>
+        </div>
+        <div class="rolagem rolagem-tabela">
+          <table class="tabela tabela-evolucao" data-testid="tabela-evolucao">
+            <caption class="so-leitor">
+              Receitas, despesas e resultado por mês
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Mês</th>
+                <th scope="col" class="num">Receitas</th>
+                <th scope="col" class="num">Despesas</th>
+                <th scope="col" class="num">Resultado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of e.meses; track m.mes) {
+                <tr [attr.data-testid]="'linha-mes-' + m.mes">
+                  <th scope="row">{{ m.mes.slice(5) }}/{{ m.mes.slice(0, 4) }}</th>
+                  <td class="num receita" data-testid="mes-receitas">{{ moeda(m.receitas) }}</td>
+                  <td class="num despesa" data-testid="mes-despesas">{{ moeda(m.despesas) }}</td>
+                  <td class="num" [class.despesa]="m.resultado < 0" data-testid="mes-resultado">
+                    {{ moeda(m.resultado) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
+</section>

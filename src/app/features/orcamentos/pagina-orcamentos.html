@@ -1,0 +1,211 @@
+<section class="orcamentos" data-testid="pagina-orcamentos">
+  <header class="topo">
+    <h1>Orçamentos</h1>
+    <div class="acoes-topo">
+      <div class="mes" role="group" aria-label="Mês">
+        <button
+          type="button"
+          matIconButton
+          aria-label="Mês anterior"
+          data-testid="btn-mes-anterior"
+          (click)="mudarMes(-1)"
+        >
+          <mat-icon aria-hidden="true">chevron_left</mat-icon>
+        </button>
+        <span class="rotulo-mes" role="status" data-testid="mes-atual">{{ rotuloMes() }}</span>
+        <button
+          type="button"
+          matIconButton
+          aria-label="Próximo mês"
+          data-testid="btn-mes-proximo"
+          (click)="mudarMes(1)"
+        >
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </div>
+      <button
+        type="button"
+        matButton="outlined"
+        data-testid="btn-copiar-mes-anterior"
+        [disabled]="copiando()"
+        (click)="copiarMesAnterior()"
+      >
+        {{ copiando() ? 'Copiando…' : 'Copiar mês anterior' }}
+      </button>
+      <button
+        #botaoNovo
+        type="button"
+        matButton="filled"
+        data-testid="btn-novo-orcamento"
+        (click)="abrirNovo(botaoNovo)"
+      >
+        <mat-icon aria-hidden="true">add</mat-icon>
+        Novo orçamento
+      </button>
+    </div>
+  </header>
+
+  @if (aviso()) {
+    <p role="status" data-testid="aviso-orcamento">{{ aviso() }}</p>
+  }
+  @if (erroAcao()) {
+    <p class="erro" role="alert" data-testid="erro-acao-orcamento">{{ erroAcao() }}</p>
+  }
+
+  @if (carregando() && orcamentos().length === 0) {
+    <p role="status" data-testid="orcamentos-carregando">Carregando seus orçamentos…</p>
+  } @else if (erro()) {
+    <p class="erro" role="alert" data-testid="erro-orcamentos">
+      Não foi possível carregar os orçamentos.
+    </p>
+    <button
+      type="button"
+      matButton="filled"
+      class="tentar"
+      data-testid="btn-tentar-novamente"
+      (click)="carregar()"
+    >
+      Tentar novamente
+    </button>
+  } @else if (orcamentos().length === 0) {
+    <p data-testid="orcamentos-vazio">
+      Nenhum orçamento em {{ rotuloMes() }}. Crie um ou copie os do mês anterior.
+    </p>
+  } @else {
+    <ul class="lista" data-testid="orcamentos-lista">
+      @for (orcamento of ordenados(); track orcamento.id) {
+        <li [attr.data-testid]="'orcamento-' + orcamento.categoria.id">
+          <div class="linha-topo">
+            <h2 data-testid="orcamento-categoria">{{ orcamento.categoria.nome }}</h2>
+            <span
+              class="selo"
+              [class]="orcamento.status.toLowerCase()"
+              data-testid="orcamento-status"
+            >
+              {{ rotuloStatus(orcamento.status) }}
+            </span>
+            <span class="acoes" data-testid="orcamento-acoes">
+              <button
+                #botaoEditar
+                type="button"
+                matButton
+                [attr.aria-label]="'Editar orçamento de ' + orcamento.categoria.nome"
+                [attr.data-testid]="'btn-editar-orcamento-' + orcamento.categoria.id"
+                (click)="abrirEdicao(orcamento, botaoEditar)"
+              >
+                Editar
+              </button>
+              <button
+                #botaoExcluir
+                type="button"
+                matButton
+                [attr.aria-label]="'Excluir orçamento de ' + orcamento.categoria.nome"
+                [attr.data-testid]="'btn-excluir-orcamento-' + orcamento.categoria.id"
+                (click)="pedirExclusao(orcamento, botaoExcluir)"
+              >
+                Excluir
+              </button>
+            </span>
+          </div>
+          <div
+            class="barra"
+            [class]="orcamento.status.toLowerCase()"
+            role="progressbar"
+            [attr.aria-label]="'Gasto de ' + orcamento.categoria.nome"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="larguraBarra(orcamento.percentual)"
+            [attr.aria-valuetext]="
+              moeda(orcamento.gasto) +
+              ' de ' +
+              moeda(orcamento.valorLimite) +
+              ', ' +
+              percentualTexto(orcamento.percentual)
+            "
+            data-testid="orcamento-barra"
+          >
+            <div
+              class="preenchimento"
+              data-testid="orcamento-barra-preenchimento"
+              [style.inline-size.%]="larguraBarra(orcamento.percentual)"
+            ></div>
+          </div>
+          <p class="valores">
+            <span data-testid="orcamento-gasto">{{ moeda(orcamento.gasto) }}</span>
+            de
+            <span data-testid="orcamento-limite">{{ moeda(orcamento.valorLimite) }}</span>
+            <span class="percentual" data-testid="orcamento-percentual">
+              {{ percentualTexto(orcamento.percentual) }}
+            </span>
+          </p>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (formAberto()) {
+    <mat-card appearance="outlined" data-testid="form-orcamento">
+      <mat-card-content>
+        <h2>{{ editando() ? 'Editar orçamento' : 'Novo orçamento' }}</h2>
+        <form [formGroup]="form" (ngSubmit)="salvar()" [attr.aria-busy]="salvando()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Categoria</mat-label>
+            <select
+              matNativeControl
+              formControlName="categoriaId"
+              data-testid="select-categoria-orcamento"
+              required
+            >
+              @if (editando(); as atual) {
+                <option [value]="atual.categoria.id">{{ atual.categoria.nome }}</option>
+              } @else {
+                <option value="">Selecione</option>
+                @for (categoria of disponiveis(); track categoria.id) {
+                  <option [value]="categoria.id">{{ categoria.nome }}</option>
+                }
+              }
+            </select>
+            <mat-error data-testid="erro-categoria-orcamento">Selecione a categoria.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Limite mensal</mat-label>
+            <input
+              #campoLimite
+              matInput
+              inputmode="numeric"
+              autocomplete="off"
+              formControlName="valorLimite"
+              placeholder="R$ 0,00"
+              data-testid="input-limite-orcamento"
+              [readonly]="salvando()"
+              (input)="mascarar($event)"
+            />
+            <mat-error data-testid="erro-limite-orcamento">{{ erroLimite() }}</mat-error>
+          </mat-form-field>
+          @if (erroForm()) {
+            <p class="erro" role="alert" data-testid="erro-form-orcamento">{{ erroForm() }}</p>
+          }
+          <div class="botoes">
+            <button
+              type="button"
+              matButton
+              data-testid="btn-cancelar-orcamento"
+              [disabled]="salvando()"
+              (click)="fecharForm()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              matButton="filled"
+              data-testid="btn-salvar-orcamento"
+              [disabled]="salvando()"
+            >
+              {{ salvando() ? 'Salvando…' : 'Salvar' }}
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { mascararValorPositivo } from '../contas/moeda';
@@ -314,17 +315,56 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     req.flush(criado, { status: 201, statusText: 'Created' });
   });
 
-  it('MG-60 / TS-009 expõe o alertaOrcamento do 201 no lançamento criado, sem aviso na tela', async () => {
+  const aviso = () => document.body.querySelector<HTMLElement>('[data-testid="aviso-orcamento"]');
+
+  async function salvarComAlerta(alerta?: {
+    categoria: string;
+    percentual: number;
+    status: string;
+  }) {
     preencherValido();
-    const alerta = { categoria: 'Mercado', percentual: 84.6, status: 'ATENCAO' };
-    (await salvar()).flush(
-      { ...criado, alertaOrcamento: alerta },
-      { status: 201, statusText: 'Created' },
-    );
+    (await salvar()).flush(alerta ? { ...criado, alertaOrcamento: alerta } : criado, {
+      status: 201,
+      statusText: 'Created',
+    });
     await fechado();
     fixture.detectChanges();
+  }
+
+  afterEach(() => TestBed.inject(MatSnackBar).dismiss());
+
+  it('MG-83 / TS-009 alerta ATENCAO do 201 mostra o snackbar com categoria e percentual', async () => {
+    const alerta = { categoria: 'Mercado', percentual: 84.6, status: 'ATENCAO' };
+    await salvarComAlerta(alerta);
     expect(fixture.componentInstance.ultimo()?.alertaOrcamento).toEqual(alerta);
-    expect(fixture.nativeElement.textContent).not.toContain('84,6');
+    await vi.waitFor(() => expect(aviso()).not.toBeNull());
+    expect(aviso()!.dataset['status']).toBe('ATENCAO');
+    expect(aviso()!.textContent).toContain('Atenção: Mercado chegou a 84,6% do limite do mês.');
+    expect(document.body.querySelector('.aviso-orcamento-atencao')).not.toBeNull();
+  });
+
+  it('MG-83 / TS-010 alerta ESTOURADO do 201 mostra o snackbar de estouro', async () => {
+    await salvarComAlerta({ categoria: 'Mercado', percentual: 112.35, status: 'ESTOURADO' });
+    await vi.waitFor(() => expect(aviso()).not.toBeNull());
+    expect(aviso()!.dataset['status']).toBe('ESTOURADO');
+    expect(aviso()!.textContent).toContain(
+      'Orçamento estourado: Mercado está em 112,35% do limite do mês.',
+    );
+    expect(document.body.querySelector('.aviso-orcamento-estourado')).not.toBeNull();
+  });
+
+  it('MG-83 / TS-011 sem alertaOrcamento no 201 não mostra aviso', async () => {
+    await salvarComAlerta();
+    await atualizar();
+    expect(aviso()).toBeNull();
+    expect(fixture.componentInstance.ultimo()?.alertaOrcamento).toBeUndefined();
+  });
+
+  it('MG-83 / TS-012 o botão Fechar dispensa o aviso', async () => {
+    await salvarComAlerta({ categoria: 'Mercado', percentual: 80, status: 'ATENCAO' });
+    await vi.waitFor(() => expect(aviso()).not.toBeNull());
+    document.body.querySelector<HTMLElement>('[data-testid="btn-fechar-aviso-orcamento"]')!.click();
+    await vi.waitFor(() => expect(aviso()).toBeNull());
   });
 
   it('MG-60 / TS-007 limita descrição a 120 e observação a 500 caracteres', () => {

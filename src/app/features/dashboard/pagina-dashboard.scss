@@ -1,0 +1,305 @@
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  max-inline-size: 64rem;
+}
+
+.topo,
+.acoes-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.topo {
+  justify-content: space-between;
+}
+
+.mes {
+  display: flex;
+  align-items: center;
+}
+
+.rotulo-mes {
+  min-inline-size: 9rem;
+  text-align: center;
+  font: var(--mat-sys-title-medium);
+}
+
+h1 {
+  margin: 0;
+  font: var(--mat-sys-headline-medium);
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font: var(--mat-sys-title-medium);
+}
+
+p {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.erro {
+  color: var(--mat-sys-error);
+}
+
+.tentar {
+  justify-self: start;
+}
+
+.sem-contas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-medium);
+    background: var(--mat-sys-surface-container-lowest);
+  }
+
+  strong {
+    font: var(--mat-sys-title-large);
+    overflow-wrap: anywhere;
+  }
+}
+
+.rotulo {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.receita {
+  color: #0b6b4a;
+}
+
+.despesa {
+  color: var(--mat-sys-error);
+}
+
+.colunas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.bloco {
+  min-inline-size: 0;
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.vazio {
+  padding: 1rem;
+  border: 1px dashed var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.grafico {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+
+  svg {
+    inline-size: 100%;
+    transform: none;
+  }
+}
+
+.trilho,
+.fatia {
+  fill: none;
+  stroke-width: 6;
+}
+
+.trilho {
+  stroke: var(--mat-sys-surface-container-highest);
+}
+
+.legenda,
+.ultimos,
+.alertas {
+  /* Cores de HU-16 (documento e card): Atenção #D98A00, Estourado #C62828. */
+  --cor-atencao: #d98a00;
+  --cor-estourado: #c62828;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legenda li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  font: var(--mat-sys-body-medium);
+}
+
+.cor {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+}
+
+.nome {
+  overflow-wrap: anywhere;
+}
+
+.percentual {
+  min-inline-size: 3.5rem;
+  text-align: end;
+  font-weight: 500;
+}
+
+.ultimos li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.25rem;
+  font: var(--mat-sys-body-medium);
+
+  & + li {
+    border-block-start: 1px solid var(--mat-sys-outline-variant);
+    padding-block-start: 0.5rem;
+  }
+}
+
+.data {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.descricao {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+
+  small {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.alertas li {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.linha-alerta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.selo {
+  padding: 0.125rem 0.75rem;
+  border: 1px solid currentcolor;
+  border-radius: var(--mat-sys-corner-full);
+  font: var(--mat-sys-label-small);
+
+  /* Texto escuro para manter o contraste; a cor do card (#D98A00) fica na borda. */
+  &.atencao {
+    border-color: var(--cor-atencao);
+    color: #7a5200;
+  }
+
+  &.estourado {
+    border-color: var(--cor-estourado);
+    color: var(--cor-estourado);
+  }
+}
+
+.barra {
+  overflow: hidden;
+  block-size: 0.75rem;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-surface-container-highest);
+
+  .preenchimento {
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--cor-atencao);
+  }
+
+  &.estourado .preenchimento {
+    background: var(--cor-estourado);
+  }
+}
+
+.valores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.valores .percentual {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 900px) {
+  .resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .acoes-topo {
+    inline-size: 100%;
+  }
+
+  .mes {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .grafico {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+
+    svg {
+      max-inline-size: 11rem;
+    }
+
+    .legenda {
+      justify-self: stretch;
+
+      /* O botão flutuante "+" do shell (56 px a 16 px da borda direita) pode ficar sobre
+         a legenda com a rolagem no início; a reserva à direita mantém os percentuais livres. */
+      li {
+        padding-inline-end: 4.5rem;
+      }
+    }
+  }
+}

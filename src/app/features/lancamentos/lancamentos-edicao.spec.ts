@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { PaginaLancamentos } from './pagina-lancamentos';
@@ -173,6 +174,24 @@ describe('MG-67 / FE-10 editar e excluir lançamento a partir da lista', () => {
     listagens()[0].flush(pagina([{ ...mercado, descricao: 'Mercado corrigido' }, envio, parcela]));
     await atualizar();
     expect(q('lancamento-l1')?.textContent).toContain('Mercado corrigido');
+  });
+
+  it('MG-83 / TS-013 PUT com alertaOrcamento mostra o snackbar do orçamento', async () => {
+    await montar();
+    await abrirEdicao();
+    qd<HTMLButtonElement>('btn-salvar-lancamento')!.click();
+    await atualizar();
+    http.expectOne({ method: 'PUT', url: `${api}/lancamentos/l1` }).flush({
+      ...mercado,
+      alertaOrcamento: { categoria: 'Mercado', percentual: 100, status: 'ESTOURADO' },
+    });
+    await vi.waitFor(() => {
+      const aviso = document.body.querySelector('[data-testid="aviso-orcamento"]');
+      expect(aviso?.textContent).toContain('Orçamento estourado: Mercado está em 100% do limite');
+    });
+    TestBed.inject(MatSnackBar).dismiss();
+    listagens()[0].flush(pagina([mercado, envio, parcela]));
+    await atualizar();
   });
 
   it('erro de validação da API aparece no campo e o diálogo continua aberto', async () => {
