@@ -8,11 +8,14 @@
   min-width: 0;
   padding: 28px 32px;
 
-  /* Celular (T09 Mobile): faixa branca de 88 px com o título; a folga final
-     libera o botão flutuante (56 px a 102 px do rodapé) sobre os botões da tela. */
+  /* Celular (T09 Mobile): faixa branca de 88 px com o título. O fim da área rolável reserva
+     a faixa do botão flutuante "+" (MG-176), num só lugar para todas as telas logadas:
+     barra inferior (71 px) + folga (31 px) + botão (56 px) + margem (18 px) + área segura.
+     Assim a última linha, as colunas à direita e a legenda rolam para fora da faixa do botão. */
   &.celular {
+    --reserva-botao-flutuante: calc(71px + 31px + 56px + 18px + env(safe-area-inset-bottom, 0px));
     position: relative;
-    padding: 52px 16px 176px;
+    padding: 52px 16px var(--reserva-botao-flutuante);
     background: linear-gradient(#fff 0 88px, transparent 88px);
   }
 }

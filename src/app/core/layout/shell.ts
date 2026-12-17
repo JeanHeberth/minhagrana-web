@@ -21,7 +21,7 @@ import { NavegacaoInferior } from './navegacao-inferior';
           (sair)="sair()"
         />
       }
-      <main class="conteudo" [class.celular]="celular()">
+      <main class="conteudo" data-testid="shell-conteudo" [class.celular]="celular()">
         <router-outlet />
       </main>
       @if (celular()) {
