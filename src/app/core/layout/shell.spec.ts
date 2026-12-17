@@ -45,6 +45,23 @@ describe('Shell', () => {
     expect(el.querySelector('[data-testid="btn-novo-lancamento"]')).not.toBeNull();
   });
 
+  it('MG-176 reserva a faixa do botão flutuante no fim da área rolável no celular', () => {
+    estado.next({ matches: true, breakpoints: {} });
+    const celular = criar().querySelector<HTMLElement>('[data-testid="shell-conteudo"]')!;
+    expect(celular.classList).toContain('celular');
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((e) => e.textContent ?? '')
+      .join('');
+    expect(css).toMatch(/--reserva-botao-flutuante:\s*calc\(71px \+ 31px \+ 56px/);
+    expect(css).toMatch(/padding:\s*52px 16px var\(--reserva-botao-flutuante\)/);
+  });
+
+  it('MG-176 não reserva a faixa do botão no desktop', () => {
+    estado.next({ matches: false, breakpoints: {} });
+    const desktop = criar().querySelector<HTMLElement>('[data-testid="shell-conteudo"]')!;
+    expect(desktop.classList).not.toContain('celular');
+  });
+
   it('MG-47 mostra o nome do usuário no cabeçalho e o atualiza sem recarregar', async () => {
     estado.next({ matches: false, breakpoints: {} });
     const el = criar();
