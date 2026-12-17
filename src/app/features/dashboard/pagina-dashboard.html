@@ -1,0 +1,212 @@
+<section class="dashboard" data-testid="pagina-dashboard">
+  <header class="topo">
+    <h1>Dashboard</h1>
+    <div class="acoes-topo">
+      <div class="mes" role="group" aria-label="Mês">
+        <button
+          type="button"
+          matIconButton
+          aria-label="Mês anterior"
+          data-testid="btn-mes-anterior"
+          (click)="mudarMes(-1)"
+        >
+          <mat-icon aria-hidden="true">chevron_left</mat-icon>
+        </button>
+        <span class="rotulo-mes" role="status" data-testid="mes-atual">{{ rotuloMes() }}</span>
+        <button
+          type="button"
+          matIconButton
+          aria-label="Próximo mês"
+          data-testid="btn-mes-proximo"
+          (click)="mudarMes(1)"
+        >
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </div>
+      <a
+        matButton="filled"
+        class="novo"
+        routerLink="/lancamentos"
+        [queryParams]="{ novo: 1 }"
+        data-testid="btn-novo-lancamento-dashboard"
+      >
+        <mat-icon aria-hidden="true">add</mat-icon>
+        Lançamento
+      </a>
+    </div>
+  </header>
+
+  @if (semContas()) {
+    <div class="sem-contas" data-testid="dashboard-sem-contas">
+      <p>Você ainda não tem contas.</p>
+      <a matButton="outlined" routerLink="/contas" data-testid="btn-cadastrar-conta">
+        Cadastre sua primeira conta
+      </a>
+    </div>
+  }
+
+  @if (carregando() && !dados()) {
+    <p role="status" data-testid="dashboard-carregando">Carregando o resumo do mês…</p>
+  } @else if (erro()) {
+    <p class="erro" role="alert" data-testid="erro-dashboard">
+      Não foi possível carregar o dashboard.
+    </p>
+    <button
+      type="button"
+      matButton="filled"
+      class="tentar"
+      data-testid="btn-tentar-novamente"
+      (click)="carregar()"
+    >
+      Tentar novamente
+    </button>
+  } @else if (dados(); as d) {
+    <ul class="resumo" data-testid="dashboard-resumo">
+      <li data-testid="card-saldo-total">
+        <span class="rotulo">Saldo total</span>
+        <strong data-testid="valor-saldo-total">{{ moeda(d.saldoTotal) }}</strong>
+      </li>
+      <li data-testid="card-receitas">
+        <span class="rotulo">Receitas</span>
+        <strong class="receita" data-testid="valor-receitas">{{ moeda(d.receitas) }}</strong>
+      </li>
+      <li data-testid="card-despesas">
+        <span class="rotulo">Despesas</span>
+        <strong class="despesa" data-testid="valor-despesas">{{ moeda(d.despesas) }}</strong>
+      </li>
+      <li data-testid="card-resultado">
+        <span class="rotulo">Resultado</span>
+        <strong [class.despesa]="d.resultado < 0" data-testid="valor-resultado">
+          {{ moeda(d.resultado) }}
+        </strong>
+      </li>
+    </ul>
+
+    @if (d.alertas.length > 0) {
+      <section class="bloco" aria-labelledby="titulo-alertas" data-testid="dashboard-alertas">
+        <h2 id="titulo-alertas">Orçamentos em alerta</h2>
+        <ul class="alertas">
+          @for (alerta of d.alertas; track alerta.id) {
+            <li [attr.data-testid]="'alerta-' + alerta.categoria.id">
+              <div class="linha-alerta">
+                <span data-testid="alerta-categoria">{{ alerta.categoria.nome }}</span>
+                <span
+                  class="selo"
+                  [class]="alerta.status.toLowerCase()"
+                  data-testid="alerta-status"
+                >
+                  {{ rotuloStatus(alerta.status) }}
+                </span>
+              </div>
+              <div
+                class="barra"
+                [class]="alerta.status.toLowerCase()"
+                role="progressbar"
+                [attr.aria-label]="'Gasto de ' + alerta.categoria.nome"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="larguraBarra(alerta.percentual)"
+                [attr.aria-valuetext]="
+                  moeda(alerta.gasto) +
+                  ' de ' +
+                  moeda(alerta.valorLimite) +
+                  ', ' +
+                  percentualTexto(alerta.percentual)
+                "
+              >
+                <div
+                  class="preenchimento"
+                  [style.inline-size.%]="larguraBarra(alerta.percentual)"
+                ></div>
+              </div>
+              <p class="valores">
+                {{ moeda(alerta.gasto) }} de {{ moeda(alerta.valorLimite) }}
+                <span class="percentual" data-testid="alerta-percentual">
+                  {{ percentualTexto(alerta.percentual) }}
+                </span>
+              </p>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (semMovimento()) {
+      <p class="vazio" data-testid="dashboard-vazio">
+        Sem movimento em {{ rotuloMes() }}. Use “Lançamento” para registrar receitas e despesas.
+      </p>
+    } @else {
+      <div class="colunas">
+        <section class="bloco" aria-labelledby="titulo-categorias" data-testid="dashboard-grafico">
+          <h2 id="titulo-categorias">Despesas por categoria</h2>
+          @if (fatias().length === 0) {
+            <p data-testid="grafico-vazio">Nenhuma despesa paga neste mês.</p>
+          } @else {
+            <div class="grafico">
+              <svg
+                viewBox="0 0 42 42"
+                role="img"
+                aria-label="Gráfico de rosca com as despesas pagas por categoria"
+                data-testid="grafico-rosca"
+              >
+                <circle class="trilho" cx="21" cy="21" [attr.r]="raio" />
+                @for (fatia of fatias(); track fatia.categoria.id) {
+                  <circle
+                    class="fatia"
+                    cx="21"
+                    cy="21"
+                    [attr.r]="raio"
+                    [attr.stroke]="fatia.cor"
+                    [attr.stroke-dasharray]="fatia.percentual + ' ' + (100 - fatia.percentual)"
+                    [attr.stroke-dashoffset]="25 - fatia.inicio"
+                    [attr.data-testid]="'fatia-' + fatia.categoria.id"
+                  />
+                }
+              </svg>
+              <ul class="legenda" data-testid="grafico-legenda">
+                @for (fatia of fatias(); track fatia.categoria.id) {
+                  <li [attr.data-testid]="'legenda-' + fatia.categoria.id">
+                    <span class="cor" [style.background]="fatia.cor" aria-hidden="true"></span>
+                    <span class="nome" data-testid="legenda-nome">{{ fatia.categoria.nome }}</span>
+                    <span data-testid="legenda-valor">{{ moeda(fatia.valor) }}</span>
+                    <span class="percentual" data-testid="legenda-percentual">
+                      {{ percentualTexto(fatia.percentual) }}
+                    </span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </section>
+
+        <section class="bloco" aria-labelledby="titulo-ultimos" data-testid="dashboard-ultimos">
+          <h2 id="titulo-ultimos">Últimos lançamentos</h2>
+          @if (d.ultimosLancamentos.length === 0) {
+            <p data-testid="ultimos-vazio">Nenhum lançamento neste mês.</p>
+          } @else {
+            <ul class="ultimos">
+              @for (l of d.ultimosLancamentos; track l.id) {
+                <li [attr.data-testid]="'ultimo-' + l.id">
+                  <span class="data" data-testid="ultimo-data">{{ dataCurta(l.data) }}</span>
+                  <span class="descricao">
+                    <span data-testid="ultimo-descricao">{{ l.descricao }}</span>
+                    @if (!l.pago) {
+                      <small data-testid="ultimo-pendente">Pendente</small>
+                    }
+                  </span>
+                  <span
+                    [class.receita]="l.tipo === 'RECEITA'"
+                    [class.despesa]="l.tipo === 'DESPESA'"
+                    data-testid="ultimo-valor"
+                  >
+                    {{ l.tipo === 'DESPESA' ? '-' : '' }}{{ moeda(l.valor) }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+    }
+  }
+</section>
