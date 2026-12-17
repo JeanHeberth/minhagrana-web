@@ -180,6 +180,7 @@
             class="barras"
             [attr.viewBox]="'0 0 ' + larguraGrafico() + ' ' + alturaGrafico"
             [style.min-inline-size.rem]="barras().length * 3"
+            [style.max-inline-size.px]="larguraGrafico() * escalaGrafico"
             role="img"
             aria-label="Gráfico de barras com receitas e despesas por mês"
             data-testid="grafico-evolucao"
@@ -209,31 +210,33 @@
             }
           </svg>
         </div>
-        <table class="tabela" data-testid="tabela-evolucao">
-          <caption class="so-leitor">
-            Receitas, despesas e resultado por mês
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Mês</th>
-              <th scope="col" class="num">Receitas</th>
-              <th scope="col" class="num">Despesas</th>
-              <th scope="col" class="num">Resultado</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (m of e.meses; track m.mes) {
-              <tr [attr.data-testid]="'linha-mes-' + m.mes">
-                <th scope="row">{{ m.mes.slice(5) }}/{{ m.mes.slice(0, 4) }}</th>
-                <td class="num receita" data-testid="mes-receitas">{{ moeda(m.receitas) }}</td>
-                <td class="num despesa" data-testid="mes-despesas">{{ moeda(m.despesas) }}</td>
-                <td class="num" [class.despesa]="m.resultado < 0" data-testid="mes-resultado">
-                  {{ moeda(m.resultado) }}
-                </td>
+        <div class="rolagem rolagem-tabela">
+          <table class="tabela tabela-evolucao" data-testid="tabela-evolucao">
+            <caption class="so-leitor">
+              Receitas, despesas e resultado por mês
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Mês</th>
+                <th scope="col" class="num">Receitas</th>
+                <th scope="col" class="num">Despesas</th>
+                <th scope="col" class="num">Resultado</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (m of e.meses; track m.mes) {
+                <tr [attr.data-testid]="'linha-mes-' + m.mes">
+                  <th scope="row">{{ m.mes.slice(5) }}/{{ m.mes.slice(0, 4) }}</th>
+                  <td class="num receita" data-testid="mes-receitas">{{ moeda(m.receitas) }}</td>
+                  <td class="num despesa" data-testid="mes-despesas">{{ moeda(m.despesas) }}</td>
+                  <td class="num" [class.despesa]="m.resultado < 0" data-testid="mes-resultado">
+                    {{ moeda(m.resultado) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     }
   </section>

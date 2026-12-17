@@ -175,7 +175,6 @@ p {
 
 .barras {
   display: block;
-  max-inline-size: none;
   inline-size: 100%;
 
   text {
@@ -194,6 +193,13 @@ p {
   background: #d84315;
 }
 
+.tabela-evolucao {
+  tbody th {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+
 .so-leitor {
   position: absolute;
   inline-size: 1px;
@@ -204,6 +210,21 @@ p {
 }
 
 @media (max-width: 600px) {
+  .tabela-evolucao {
+    font-size: 0.8125rem;
+
+    th,
+    td {
+      padding-inline: 0.25rem;
+    }
+
+    /* Reserva a área do botão flutuante "+" (56 px + 16 px de margem) para ele não cobrir o Resultado. */
+    th:last-child,
+    td:last-child {
+      padding-inline-end: 4.5rem;
+    }
+  }
+
   .topo button {
     inline-size: 100%;
   }
