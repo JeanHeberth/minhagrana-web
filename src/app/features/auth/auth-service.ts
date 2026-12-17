@@ -18,6 +18,9 @@ interface RespostaSessao {
 }
 
 const opcoes = { withCredentials: true };
+// Corpo JSON vazio: sem corpo, o cliente HTTP nativo do app Android envia form-urlencoded e a API
+// responde 415. O refresh token segue no cookie.
+const corpoVazio = {};
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -64,19 +67,21 @@ export class AuthService {
   }
 
   private rotacionarToken(atual: SessaoAtiva | undefined): Observable<SessaoAtiva> {
-    this.renovacao ??= this.http.post<RespostaSessao>(`${authUrl}/refresh`, null, opcoes).pipe(
-      map(({ accessToken }) => ({ id: atual?.id ?? Symbol(), accessToken })),
-      tap({
-        next: (sessao) => {
-          if (this.sessao() === atual) this.estado.set(sessao);
-        },
-        error: () => {
-          if (atual === undefined && this.sessao() === undefined) this.estado.set(null);
-        },
-      }),
-      finalize(() => (this.renovacao = undefined)),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
+    this.renovacao ??= this.http
+      .post<RespostaSessao>(`${authUrl}/refresh`, corpoVazio, opcoes)
+      .pipe(
+        map(({ accessToken }) => ({ id: atual?.id ?? Symbol(), accessToken })),
+        tap({
+          next: (sessao) => {
+            if (this.sessao() === atual) this.estado.set(sessao);
+          },
+          error: () => {
+            if (atual === undefined && this.sessao() === undefined) this.estado.set(null);
+          },
+        }),
+        finalize(() => (this.renovacao = undefined)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
     return this.renovacao;
   }
 
@@ -103,7 +108,7 @@ export class AuthService {
     const rotacao: Observable<SessaoAtiva | null> = this.renovacao ?? of(null);
     return rotacao.pipe(
       catchError(() => of(null)),
-      switchMap(() => this.http.post<void>(`${authUrl}/logout`, null, opcoes)),
+      switchMap(() => this.http.post<void>(`${authUrl}/logout`, corpoVazio, opcoes)),
     );
   }
 }

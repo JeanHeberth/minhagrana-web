@@ -40,6 +40,51 @@ jobs:
       - name: Compilar aplicação
         run: npm run build
 
+  apk:
+    name: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.12.0'
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Instalar o Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+
+      - name: Compilar o Angular (configuration mobile)
+        run: npx ng build --configuration mobile
+
+      - name: Sincronizar o projeto Android
+        run: npx cap sync android
+
+      - name: Gerar o APK de debug
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Enviar o APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: minhagrana-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
   e2e:
     name: e2e
     runs-on: ubuntu-latest

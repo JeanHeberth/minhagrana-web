@@ -97,7 +97,7 @@ describe('MG-39 / MG-40', () => {
     const { navegacao, refresh } = await navegarAteRefresh('/contas');
     expect(TestBed.inject(Router).url).toBe('/login');
     expect(refresh.request.withCredentials).toBe(true);
-    expect(refresh.request.body).toBeNull();
+    expect(refresh.request.body).toEqual({});
     expect(refresh.request.headers.has('Authorization')).toBe(false);
     refresh.flush({ accessToken: 'access-restaurado', expiresIn: 900 });
     await navegacao;
@@ -160,7 +160,7 @@ describe('MG-39 / MG-40', () => {
     }
     const refresh = http.expectOne({ method: 'POST', url: `${api}/auth/refresh` });
     expect(refresh.request.withCredentials).toBe(true);
-    expect(refresh.request.body).toBeNull();
+    expect(refresh.request.body).toEqual({});
     expect(refresh.request.headers.has('Authorization')).toBe(false);
     refresh.flush({ accessToken: 'access-renovado', expiresIn: 900 });
     for (const caminho of ['/contas', '/categorias']) {
@@ -237,7 +237,7 @@ describe('MG-39 / MG-40', () => {
     elemento<HTMLButtonElement>('btn-sair').click();
     const logout = http.expectOne({ method: 'POST', url: `${api}/auth/logout` });
     expect(logout.request.withCredentials).toBe(true);
-    expect(logout.request.body).toBeNull();
+    expect(logout.request.body).toEqual({});
     logout.flush(null, { status: 204, statusText: 'No Content' });
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/login');

@@ -36,6 +36,42 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## App Android (Capacitor)
+
+O app Android embrulha o Angular com o Capacitor (`capacitor.config.ts`, projeto nativo em `android/`).
+
+Requisitos: Node, JDK 21 e Android SDK com `platforms;android-37.0` e `build-tools;37.0.0`
+(`ANDROID_HOME` ou `ANDROID_SDK_ROOT` apontando para o SDK).
+
+Gerar o `.apk` de debug:
+
+```bash
+npm ci
+npm run mobile:apk        # ng build --configuration mobile -> cap sync android -> gradlew assembleDebug
+```
+
+O arquivo sai em `android/app/build/outputs/apk/debug/app-debug.apk` (ignorado pelo Git). Para instalar no emulador:
+
+```bash
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n br.com.minhagrana.app/.MainActivity
+```
+
+O build usa a configuration `mobile` (`src/environments/environment.mobile.ts`), cuja API é `http://10.0.2.2:8089/api`
+(`10.0.2.2` é o localhost da máquina vista pelo emulador). Os elementos interativos mantêm `data-testid` estáveis para o Appium.
+
+API para o app (variáveis do `minhagrana-api`):
+
+- `AUTH_COOKIE_SEGURO=false`: a API local fala HTTP e o cookie `Secure` não seria aceito. Em produção (HTTPS) mantenha `true`.
+- `AUTH_ORIGENS_PERMITIDAS` deve incluir `http://localhost` (origem do app, `androidScheme: 'http'`) além das origens web, por exemplo
+  `http://localhost:4200,http://localhost`. As chamadas saem pelo cliente HTTP nativo do Capacitor (`CapacitorHttp`), então o WebView não
+  aplica CORS nem o `SameSite=Strict` entre `http://localhost` e `10.0.2.2`; a origem fica liberada mesmo assim, por segurança.
+- O access token fica só em memória. O refresh token é o cookie HttpOnly `refreshToken`, guardado no armazenamento de cookies privado
+  do app (inacessível ao JavaScript e a outros apps); ao reabrir o app, a sessão é restaurada por `POST /auth/refresh`.
+- O botão voltar do Android navega no histórico e fecha o app nas telas raiz (`/` e `/login`).
+
+O CI (`.github/workflows/ci.yml`, job `apk`) gera o mesmo `.apk` e o publica como artefato `minhagrana-debug-apk`.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
