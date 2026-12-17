@@ -112,4 +112,44 @@ describe('MG-145 / FE marcar lançamento como pago pela lista', () => {
     expect(q('lancamento-l1').textContent).toContain('Pendente');
     expect(q('btn-pagar-l1').disabled).toBe(false);
   });
+
+  it('MG-159 a mensagem de erro de ação some ao trocar filtro, busca ou mês', async () => {
+    const falhar = async () => {
+      q('btn-pagar-l1').click();
+      await atualizar();
+      http
+        .expectOne({ method: 'PATCH', url: `${api}/lancamentos/l1/pagar` })
+        .flush({ title: 'Não encontrado' }, { status: 404, statusText: 'Not Found' });
+      await atualizar();
+      expect(q('erro-acao-lancamento')).not.toBeNull();
+    };
+    const recarregar = async () => {
+      await atualizar();
+      listagens()[0].flush(
+        pagina([pendente, pago], { receitas: 0, despesas: 100, resultado: -100 }),
+      );
+      await atualizar();
+    };
+    await montar();
+    const select = (id: string, valor: string) => {
+      const el = q(id) as HTMLSelectElement;
+      el.value = valor;
+      el.dispatchEvent(new Event('change'));
+    };
+    for (const [id, valor] of [
+      ['select-filtro-situacao', 'PENDENTE'],
+      ['select-filtro-tipo', 'DESPESA'],
+    ]) {
+      await falhar();
+      select(id, valor);
+      await atualizar();
+      expect(q('erro-acao-lancamento')).toBeNull();
+      await recarregar();
+    }
+    await falhar();
+    q('btn-mes-anterior').click();
+    await atualizar();
+    expect(q('erro-acao-lancamento')).toBeNull();
+    listagens().forEach((r) => r.flush(pagina([], { receitas: 0, despesas: 0, resultado: 0 })));
+  });
 });
