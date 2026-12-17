@@ -72,8 +72,8 @@
       Nenhum orçamento em {{ rotuloMes() }}. Crie um ou copie os do mês anterior.
     </p>
   } @else {
-    <ul class="lista">
-      @for (orcamento of orcamentos(); track orcamento.id) {
+    <ul class="lista" data-testid="orcamentos-lista">
+      @for (orcamento of ordenados(); track orcamento.id) {
         <li [attr.data-testid]="'orcamento-' + orcamento.categoria.id">
           <div class="linha-topo">
             <h2 data-testid="orcamento-categoria">{{ orcamento.categoria.nome }}</h2>
@@ -84,7 +84,7 @@
             >
               {{ rotuloStatus(orcamento.status) }}
             </span>
-            <span class="acoes">
+            <span class="acoes" data-testid="orcamento-acoes">
               <button
                 #botaoEditar
                 type="button"

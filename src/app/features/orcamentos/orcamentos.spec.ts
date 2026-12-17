@@ -8,7 +8,8 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { environment } from '../../../environments/environment';
-import { PaginaOrcamentos } from './pagina-orcamentos';
+import { Orcamento } from './orcamentos-service';
+import { PaginaOrcamentos, ordenarOrcamentos } from './pagina-orcamentos';
 
 const raiz =
   new URL(environment.apiUrl, 'http://localhost').pathname === '/api'
@@ -284,5 +285,35 @@ describe('MG-79 / T11 Orçamentos', () => {
       .flush(null, { status: 400, statusText: 'erro' });
     await atualizar();
     expect(q('erro-acao-orcamento')).not.toBeNull();
+  });
+
+  it('ordena por gravidade (ESTOURADO, ATENCAO, OK) e por nome dentro de cada status', async () => {
+    const lista = [
+      orc('o1', 'c1', 'Mercado', 1000, 100),
+      orc('o2', 'c2', 'Transporte', 100, 90),
+      orc('o3', 'c3', 'Água', 100, 120),
+      orc('o4', 'c4', 'Lazer', 100, 100),
+      orc('o5', 'c5', 'Casa', 100, 85),
+      orc('o6', 'c6', 'Educação', 1000, 0),
+    ];
+    await montar(lista);
+    const ids = Array.from(el.querySelectorAll('[data-testid="orcamentos-lista"] > li')).map((li) =>
+      li.getAttribute('data-testid'),
+    );
+    expect(ids).toEqual([
+      'orcamento-c3', // Água (ESTOURADO)
+      'orcamento-c4', // Lazer (ESTOURADO)
+      'orcamento-c5', // Casa (ATENCAO)
+      'orcamento-c2', // Transporte (ATENCAO)
+      'orcamento-c6', // Educação (OK)
+      'orcamento-c1', // Mercado (OK)
+    ]);
+  });
+
+  it('ordenarOrcamentos não altera a lista original e ignora acentos e caixa', () => {
+    const lista = [orc('a', 'x', 'zebra', 100, 10), orc('b', 'y', 'Ágata', 100, 10)];
+    const ordenada = ordenarOrcamentos(lista as Orcamento[]);
+    expect(ordenada.map((o) => o.id)).toEqual(['b', 'a']);
+    expect(lista.map((o) => o.id)).toEqual(['a', 'b']);
   });
 });
