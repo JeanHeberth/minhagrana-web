@@ -152,6 +152,31 @@ describe('MG-87 / T05 Dashboard', () => {
     expect(texto('alerta-k1')).toContain('90,09%');
   });
 
+  it('MG-83 destaca Atenção em #D98A00 e Estourado em #C62828, com o percentual real', async () => {
+    await montar();
+    contas();
+    const estourado = {
+      id: 'o2',
+      categoria: { id: 'k2', nome: 'Lazer' },
+      mes: mesAtual,
+      valorLimite: 200,
+      gasto: 250,
+      percentual: 125,
+      status: 'ESTOURADO',
+    };
+    await responder(dash(mesAtual), { ...completo, alertas: [...completo.alertas, estourado] });
+    const cor = (id: string, parte: string) =>
+      getComputedStyle(q(id)!.querySelector(parte)!).getPropertyValue('--cor-atencao');
+    expect(cor('alerta-k1', '.barra')).toBe('#d98a00');
+    expect(q('alerta-k1')?.querySelector('.barra')?.classList.contains('atencao')).toBe(true);
+    expect(q('alerta-k2')?.querySelector('.barra')?.classList.contains('estourado')).toBe(true);
+    expect(q('alerta-k2')?.querySelector('[data-testid="alerta-status"]')?.textContent).toContain(
+      'Estourado',
+    );
+    expect(texto('alerta-k2')).toContain('125%');
+    expect(q('alerta-k2')?.querySelector('.barra')?.getAttribute('aria-valuenow')).toBe('100');
+  });
+
   it('esconde o bloco de alertas quando não há orçamento em alerta', async () => {
     await montar();
     contas();
