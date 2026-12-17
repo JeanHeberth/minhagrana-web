@@ -13,6 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription, debounceTime, finalize, map } from 'rxjs';
@@ -22,6 +23,7 @@ import { Conta, ContasService } from '../contas/contas-service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { abrirDialogoTransferencia } from '../transferencias/dialogo-transferencia';
 import { abrirDialogoLancamento } from './dialogo-lancamento';
+import { abrirAvisoOrcamento } from './aviso-orcamento';
 import { DialogoExcluirLancamento } from './dialogo-excluir-lancamento';
 import {
   EscopoExclusao,
@@ -72,6 +74,7 @@ type Situacao = '' | 'PAGO' | 'PENDENTE';
 })
 export class PaginaLancamentos {
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(LancamentosService);
@@ -87,7 +90,7 @@ export class PaginaLancamentos {
     { initialValue: false },
   );
 
-  /** Último lançamento criado; o `alertaOrcamento` dele é exibido pelo FE-14. */
+  /** Último lançamento criado; o `alertaOrcamento` dele vira o snackbar do FE-14. */
   readonly ultimo = signal<Lancamento | null>(null);
   readonly transferida = signal(false);
   /** Resultado de editar ou excluir, anunciado como status. */
@@ -311,8 +314,14 @@ export class PaginaLancamentos {
         this.aviso.set('');
         this.avisoErro.set('');
         this.ultimo.set(lancamento);
+        this.avisarOrcamento(lancamento);
         this.carregar();
       });
+  }
+
+  /** HU-16: o 201/200 só traz `alertaOrcamento` quando o status vira ATENCAO ou ESTOURADO. */
+  private avisarOrcamento(lancamento: Lancamento): void {
+    if (lancamento.alertaOrcamento) abrirAvisoOrcamento(this.snackBar, lancamento.alertaOrcamento);
   }
 
   /** Lados de transferência não são editados por aqui (contrato do PUT). */
@@ -329,6 +338,7 @@ export class PaginaLancamentos {
         this.ultimo.set(null);
         this.avisoErro.set('');
         this.aviso.set(`Lançamento “${atualizado.descricao}” atualizado.`);
+        this.avisarOrcamento(atualizado);
         this.carregar();
       });
   }

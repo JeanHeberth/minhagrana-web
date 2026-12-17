@@ -143,6 +143,9 @@ p {
 .legenda,
 .ultimos,
 .alertas {
+  /* Cores de HU-16 (documento e card): Atenção #D98A00, Estourado #C62828. */
+  --cor-atencao: #d98a00;
+  --cor-estourado: #c62828;
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -221,12 +224,15 @@ p {
   border-radius: var(--mat-sys-corner-full);
   font: var(--mat-sys-label-small);
 
+  /* Texto escuro para manter o contraste; a cor do card (#D98A00) fica na borda. */
   &.atencao {
+    border-color: var(--cor-atencao);
     color: #7a5200;
   }
 
   &.estourado {
-    color: var(--mat-sys-error);
+    border-color: var(--cor-estourado);
+    color: var(--cor-estourado);
   }
 }
 
@@ -239,11 +245,11 @@ p {
   .preenchimento {
     block-size: 100%;
     border-radius: inherit;
-    background: #f9a825;
+    background: var(--cor-atencao);
   }
 
   &.estourado .preenchimento {
-    background: var(--mat-sys-error);
+    background: var(--cor-estourado);
   }
 }
 
