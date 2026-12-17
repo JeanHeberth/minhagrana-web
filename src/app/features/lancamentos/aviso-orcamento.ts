@@ -77,6 +77,15 @@ export function mensagemAvisoOrcamento(alerta: AlertaOrcamento): string {
       .mat-mdc-snack-bar-container.aviso-orcamento-atencao,
       .mat-mdc-snack-bar-container.aviso-orcamento-estourado {
         margin-bottom: calc(79px + env(safe-area-inset-bottom, 0px));
+        pointer-events: auto;
+      }
+
+      /* MG-172: o painel do overlay inclui a margem acima e cobre a barra inferior; só o aviso recebe toques. */
+      .cdk-overlay-pane.mat-mdc-snack-bar-handset:has(
+          .aviso-orcamento-atencao,
+          .aviso-orcamento-estourado
+        ) {
+        pointer-events: none;
       }
     }
 

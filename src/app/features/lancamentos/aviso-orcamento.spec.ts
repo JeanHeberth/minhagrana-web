@@ -50,4 +50,29 @@ describe('aviso de orçamento (MG-168)', () => {
       .join('\n');
     expect(css).toMatch(/max-width:\s*600px[\s\S]*margin-bottom:\s*calc\(79px/);
   });
+
+  it('MG-172: com o aviso aberto em celular, o painel do overlay não captura toques sobre a barra inferior', () => {
+    abrirAvisoOrcamento(TestBed.inject(MatSnackBar), {
+      categoria: 'Mercado',
+      percentual: 120,
+      status: 'ESTOURADO',
+    } as never);
+    const pane = document.querySelector('.cdk-overlay-pane.mat-mdc-snack-bar-handset');
+    const container = document.querySelector(
+      '.mat-mdc-snack-bar-container.aviso-orcamento-estourado',
+    );
+    // O Karma/Vitest do projeto roda em janela larga: a regra de celular só vale em max-width 600px.
+    const css = Array.from(document.head.querySelectorAll('style'))
+      .map((s) => s.textContent)
+      .join('\n');
+    expect(css).toMatch(
+      /max-width:\s*600px[\s\S]*\.cdk-overlay-pane\.mat-mdc-snack-bar-handset:has\([^)]*\)\s*\{[^}]*pointer-events:\s*none/,
+    );
+    expect(css).toMatch(/aviso-orcamento-estourado\s*\{[^}]*pointer-events:\s*auto/);
+    expect(container).not.toBeNull();
+    if (pane && window.innerWidth <= 600) {
+      expect(getComputedStyle(pane).pointerEvents).toBe('none');
+      expect(getComputedStyle(container as Element).pointerEvents).toBe('auto');
+    }
+  });
 });
