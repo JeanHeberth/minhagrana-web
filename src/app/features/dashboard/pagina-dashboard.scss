@@ -294,6 +294,12 @@ p {
 
     .legenda {
       justify-self: stretch;
+
+      /* O botão flutuante "+" do shell (56 px a 16 px da borda direita) pode ficar sobre
+         a legenda com a rolagem no início; a reserva à direita mantém os percentuais livres. */
+      li {
+        padding-inline-end: 4.5rem;
+      }
     }
   }
 }

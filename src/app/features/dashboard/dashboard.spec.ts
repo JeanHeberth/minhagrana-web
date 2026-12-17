@@ -244,6 +244,7 @@ describe('MG-87 / T05 Dashboard', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(q('erro-dashboard')).not.toBeNull();
+    expect(q('erro-dashboard')?.getAttribute('role')).toBe('alert');
     q('btn-tentar-novamente')?.click();
     fixture.detectChanges();
     await responder(dash(mesAtual), completo);
