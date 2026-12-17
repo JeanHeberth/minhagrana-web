@@ -11,6 +11,23 @@ export const DURACAO_AVISO_ORCAMENTO_MS = 8000;
 export const COR_ATENCAO = '#D98A00';
 export const COR_ESTOURADO = '#C62828';
 
+/** Textos dos botões sobre os fundos acima (contraste mínimo de 4,5:1, WCAG AA). */
+export const COR_TEXTO_ATENCAO = '#1F1300';
+export const COR_TEXTO_ESTOURADO = '#FFFFFF';
+
+/** Razão de contraste WCAG entre duas cores hex (#rrggbb). */
+export function razaoContraste(a: string, b: string): number {
+  const luz = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
 /** Texto do aviso (HU-16, RN13): percentual do gasto do mês sobre o limite da categoria. */
 export function mensagemAvisoOrcamento(alerta: AlertaOrcamento): string {
   const percentual = `${alerta.percentual.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
@@ -45,12 +62,22 @@ export function mensagemAvisoOrcamento(alerta: AlertaOrcamento): string {
       --mat-snack-bar-container-color: #d98a00;
       --mat-snack-bar-supporting-text-color: #1f1300;
       --mat-snack-bar-button-color: #1f1300;
+      --mat-button-text-label-text-color: #1f1300;
     }
 
     .mat-mdc-snack-bar-container.aviso-orcamento-estourado {
       --mat-snack-bar-container-color: #c62828;
       --mat-snack-bar-supporting-text-color: #fff;
       --mat-snack-bar-button-color: #fff;
+      --mat-button-text-label-text-color: #fff;
+    }
+
+    /* Celular: deixa a barra de navegação inferior (71 px) visível, com 8 px de folga. */
+    @media (max-width: 600px) {
+      .mat-mdc-snack-bar-container.aviso-orcamento-atencao,
+      .mat-mdc-snack-bar-container.aviso-orcamento-estourado {
+        margin-bottom: calc(79px + env(safe-area-inset-bottom, 0px));
+      }
     }
 
     .aviso-orcamento {
