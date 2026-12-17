@@ -17,7 +17,7 @@ services:
 
   api:
     # Versão fixada por commit e digest. Para atualizar, veja o README do minhagrana-api.
-    image: ${API_IMAGE:-ghcr.io/jeanheberth/minhagrana-api:sha-e5b874d09cb7@sha256:bdb9fe84a4c8dbcaf880b9a0b7e44833a288ffeae27ed76326593047ce426417}
+    image: ${API_IMAGE:-ghcr.io/jeanheberth/minhagrana-api:sha-4ebe23d405ac@sha256:0a34ab7022489177b9bfa7e3c0160666616c44c86f666fc102365e15168f52b4}
     platform: linux/amd64
     depends_on:
       mongo:
