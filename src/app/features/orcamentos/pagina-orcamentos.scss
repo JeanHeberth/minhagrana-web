@@ -158,6 +158,28 @@ form {
 }
 
 @media (max-width: 600px) {
+  /* Nome e selo na primeira linha; Editar e Excluir sempre na segunda, à esquerda,
+     longe do botão flutuante, qualquer que seja o tamanho do selo. */
+  .linha-topo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .acoes {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-inline-start: 0;
+    white-space: nowrap;
+  }
+
+  /* Folga no fim da lista para o botão flutuante não cobrir a última ação. */
+  .lista {
+    margin-block-end: 5rem;
+  }
+
   .acoes-topo {
     inline-size: 100%;
   }

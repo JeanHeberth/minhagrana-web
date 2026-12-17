@@ -44,6 +44,17 @@ const ROTULO_STATUS: Record<StatusOrcamento, string> = {
   ESTOURADO: 'Estourado',
 };
 
+const GRAVIDADE: Record<StatusOrcamento, number> = { ESTOURADO: 0, ATENCAO: 1, OK: 2 };
+
+/** ESTOURADO, depois ATENCAO, depois OK; dentro do status, nome da categoria em pt-BR. */
+export function ordenarOrcamentos(lista: readonly Orcamento[]): Orcamento[] {
+  return [...lista].sort(
+    (a, b) =>
+      GRAVIDADE[a.status] - GRAVIDADE[b.status] ||
+      a.categoria.nome.localeCompare(b.categoria.nome, 'pt-BR', { sensitivity: 'base' }),
+  );
+}
+
 const dois = (n: number) => String(n).padStart(2, '0');
 
 @Component({
@@ -74,6 +85,7 @@ export class PaginaOrcamentos {
   protected readonly mesApi = computed(() => `${this.ano()}-${dois(this.mes() + 1)}`);
 
   protected readonly orcamentos = signal<Orcamento[]>([]);
+  protected readonly ordenados = computed(() => ordenarOrcamentos(this.orcamentos()));
   protected readonly categorias = signal<Categoria[]>([]);
   protected readonly carregando = signal(true);
   protected readonly erro = signal(false);
