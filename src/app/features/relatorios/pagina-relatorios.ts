@@ -1,12 +1,232 @@
-import { Component } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, Signal, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatIconModule } from '@angular/material/icon';
+import { Subscription, finalize } from 'rxjs';
+import { formatarMoeda } from '../contas/moeda';
+import { CORES_ROSCA } from '../dashboard/pagina-dashboard';
+import { DATA_MINIMA, dataMaxima } from '../lancamentos/dialogo-lancamento';
+import { baixarArquivo } from './baixar-arquivo';
+import {
+  ItemRelatorioCategoria,
+  MesEvolucao,
+  RelatoriosService,
+  RelatorioCategorias,
+  RelatorioEvolucao,
+  TipoRelatorio,
+} from './relatorios-service';
+
+const RAIO = 15.9155; // circunferência = 100, o dasharray vira percentual direto.
+const LARGURA_MES = 48;
+const ALTURA_GRAFICO = 200;
+const ALTURA_ROTULOS = 26;
+const TOPO = 8;
+
+export interface Fatia extends ItemRelatorioCategoria {
+  cor: string;
+  /** Posição do traço no círculo, em 0 a 100. */
+  inicio: number;
+}
+
+export interface BarraMes {
+  mes: string;
+  rotulo: string;
+  x: number;
+  receitas: { y: number; altura: number };
+  despesas: { y: number; altura: number };
+}
+
+/** Converte os itens da API em fatias da rosca, na ordem recebida. */
+export function montarFatias(itens: readonly ItemRelatorioCategoria[]): Fatia[] {
+  let acumulado = 0;
+  return itens.map((item, i) => {
+    const fatia: Fatia = { ...item, cor: CORES_ROSCA[i % CORES_ROSCA.length], inicio: acumulado };
+    acumulado += item.percentual;
+    return fatia;
+  });
+}
+
+/** Posiciona as barras de receitas e despesas de cada mês numa escala comum. */
+export function montarBarras(meses: readonly MesEvolucao[]): BarraMes[] {
+  const maximo = Math.max(0, ...meses.flatMap((m) => [m.receitas, m.despesas]));
+  const util = ALTURA_GRAFICO - ALTURA_ROTULOS - TOPO;
+  const medida = (valor: number) => {
+    const altura = maximo > 0 ? (valor / maximo) * util : 0;
+    return { y: TOPO + util - altura, altura };
+  };
+  return meses.map((m, i) => ({
+    mes: m.mes,
+    rotulo: rotuloMes(m.mes),
+    x: i * LARGURA_MES,
+    receitas: medida(m.receitas),
+    despesas: medida(m.despesas),
+  }));
+}
+
+/** "2026-12" vira "12/26". */
+export function rotuloMes(mes: string): string {
+  const [ano, m] = mes.split('-');
+  return `${m}/${ano.slice(2)}`;
+}
+
+const brData = (d: string) => d.split('-').reverse().join('/');
+const dois = (n: number) => String(n).padStart(2, '0');
+const iso = (d: Date) => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 
 @Component({
   selector: 'app-pagina-relatorios',
-  template: `
-    <section data-testid="pagina-relatorios">
-      <h1>Relatórios</h1>
-      <p>Em construção.</p>
-    </section>
-  `,
+  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule],
+  templateUrl: './pagina-relatorios.html',
+  styleUrl: './pagina-relatorios.scss',
 })
-export class PaginaRelatorios {}
+export class PaginaRelatorios {
+  private readonly api = inject(RelatoriosService);
+  private readonly destroyRef = inject(DestroyRef);
+  private consultaCategorias?: Subscription;
+  private consultaEvolucao?: Subscription;
+
+  protected readonly minData = DATA_MINIMA;
+  protected readonly maxData = dataMaxima();
+  protected readonly raio = RAIO;
+  protected readonly larguraMes = LARGURA_MES;
+  protected readonly alturaGrafico = ALTURA_GRAFICO;
+  protected readonly yRotulo = ALTURA_GRAFICO - 8;
+
+  // Padrão do contrato: mês atual inteiro.
+  protected readonly inicio = signal(
+    iso(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
+  );
+  protected readonly fim = signal(
+    iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)),
+  );
+  protected readonly tipo = signal<TipoRelatorio>('DESPESA');
+  protected readonly meses = signal<6 | 12>(6);
+
+  protected readonly erroPeriodo: Signal<string> = computed(() =>
+    this.validarPeriodo(this.inicio(), this.fim()),
+  );
+
+  protected readonly categorias = signal<RelatorioCategorias | null>(null);
+  protected readonly carregandoCategorias = signal(true);
+  protected readonly erroCategorias = signal(false);
+
+  protected readonly evolucao = signal<RelatorioEvolucao | null>(null);
+  protected readonly carregandoEvolucao = signal(true);
+  protected readonly erroEvolucao = signal(false);
+
+  protected readonly exportando = signal(false);
+  protected readonly erroExportacao = signal('');
+
+  protected readonly fatias = computed(() => montarFatias(this.categorias()?.itens ?? []));
+  protected readonly barras = computed(() => montarBarras(this.evolucao()?.meses ?? []));
+  protected readonly larguraGrafico = computed(() => this.barras().length * LARGURA_MES);
+  protected readonly evolucaoVazia = computed(() => {
+    const e = this.evolucao();
+    return !!e && e.meses.every((m) => m.receitas === 0 && m.despesas === 0);
+  });
+
+  constructor() {
+    this.carregarCategorias();
+    this.carregarEvolucao();
+  }
+
+  protected moeda(valor: number): string {
+    return formatarMoeda(valor);
+  }
+
+  protected percentualTexto(percentual: number): string {
+    return `${percentual.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  }
+
+  protected rotuloTipo(): string {
+    return this.tipo() === 'DESPESA' ? 'despesas' : 'receitas';
+  }
+
+  private validarPeriodo(inicio: string, fim: string): string {
+    if (!inicio || !fim) return 'Informe a data inicial e a final.';
+    if (
+      inicio < this.minData ||
+      fim < this.minData ||
+      inicio > this.maxData ||
+      fim > this.maxData
+    ) {
+      return `As datas devem estar entre ${brData(this.minData)} e ${brData(this.maxData)}.`;
+    }
+    if (fim < inicio) return 'A data final não pode ser anterior à inicial.';
+    return '';
+  }
+
+  protected alterarData(campo: 'inicio' | 'fim', evento: Event): void {
+    const valor = (evento.target as HTMLInputElement).value;
+    (campo === 'inicio' ? this.inicio : this.fim).set(valor);
+    this.erroExportacao.set('');
+    if (!this.erroPeriodo()) this.carregarCategorias();
+  }
+
+  protected trocarTipo(tipo: TipoRelatorio): void {
+    this.tipo.set(tipo);
+    if (!this.erroPeriodo()) this.carregarCategorias();
+  }
+
+  protected trocarMeses(meses: 6 | 12): void {
+    this.meses.set(meses);
+    this.carregarEvolucao();
+  }
+
+  protected carregarCategorias(): void {
+    if (this.erroPeriodo()) return;
+    // Evita que a resposta de um período anterior sobrescreva o atual.
+    this.consultaCategorias?.unsubscribe();
+    this.carregandoCategorias.set(true);
+    this.erroCategorias.set(false);
+    this.consultaCategorias = this.api
+      .categorias(this.inicio(), this.fim(), this.tipo())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.carregandoCategorias.set(false)),
+      )
+      .subscribe({
+        next: (dados) => this.categorias.set(dados),
+        error: () => this.erroCategorias.set(true),
+      });
+  }
+
+  protected carregarEvolucao(): void {
+    this.consultaEvolucao?.unsubscribe();
+    this.carregandoEvolucao.set(true);
+    this.erroEvolucao.set(false);
+    this.consultaEvolucao = this.api
+      .evolucao(this.meses())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.carregandoEvolucao.set(false)),
+      )
+      .subscribe({
+        next: (dados) => this.evolucao.set(dados),
+        error: () => this.erroEvolucao.set(true),
+      });
+  }
+
+  protected exportar(): void {
+    if (this.erroPeriodo() || this.exportando()) return;
+    this.exportando.set(true);
+    this.erroExportacao.set('');
+    this.api
+      .exportarCsv(this.inicio(), this.fim())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.exportando.set(false)),
+      )
+      .subscribe({
+        next: (arquivo) => baixarArquivo(arquivo.blob, arquivo.nome),
+        error: (e: HttpErrorResponse) =>
+          this.erroExportacao.set(
+            e.status === 400
+              ? 'Período inválido para exportar. Confira as datas.'
+              : 'Não foi possível exportar o arquivo. Tente novamente.',
+          ),
+      });
+  }
+}

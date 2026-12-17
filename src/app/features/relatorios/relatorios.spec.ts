@@ -1,0 +1,235 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { environment } from '../../../environments/environment';
+import { PaginaRelatorios, montarBarras, montarFatias, rotuloMes } from './pagina-relatorios';
+import { nomeArquivoCsv } from './relatorios-service';
+
+const raiz =
+  new URL(environment.apiUrl, 'http://localhost').pathname === '/api'
+    ? environment.apiUrl + '/v1'
+    : environment.apiUrl + '/api/v1';
+
+const dois = (n: number) => String(n).padStart(2, '0');
+const agora = new Date();
+const ano = agora.getFullYear();
+const mm = dois(agora.getMonth() + 1);
+const inicioPadrao = `${ano}-${mm}-01`;
+const fimPadrao = `${ano}-${mm}-${dois(new Date(ano, agora.getMonth() + 1, 0).getDate())}`;
+
+const categorias = {
+  inicio: inicioPadrao,
+  fim: fimPadrao,
+  tipo: 'DESPESA',
+  total: 300,
+  itens: [
+    { categoria: { id: 'k1', nome: 'Mercado' }, valor: 200, percentual: 66.67 },
+    { categoria: { id: 'k2', nome: 'Lazer' }, valor: 100, percentual: 33.33 },
+  ],
+};
+const evolucao = {
+  meses: [
+    { mes: '2026-11', receitas: 0, despesas: 0, resultado: 0 },
+    { mes: '2026-12', receitas: 8500, despesas: 5231.9, resultado: 3268.1 },
+  ],
+};
+
+/** Captura os downloads: o nome do arquivo de cada clique no link temporário. */
+function espiarDownload() {
+  const nomes: string[] = [];
+  const criar = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:teste');
+  const revogar = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    nomes.push(this.download);
+  });
+  return {
+    nomes,
+    restaurar: () => [criar, revogar, clique].forEach((spy) => spy.mockRestore()),
+  };
+}
+
+describe('Relatórios (T12)', () => {
+  let http: HttpTestingController;
+
+  function montar() {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PaginaRelatorios);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const q = (id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    const qa = (id: string) => el.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`);
+    return { fixture, el, q, qa };
+  }
+
+  const reqCategorias = () => http.expectOne((r) => r.url === `${raiz}/relatorios/categorias`);
+  const reqEvolucao = () => http.expectOne((r) => r.url === `${raiz}/relatorios/evolucao`);
+
+  afterEach(() => http.verify());
+
+  it('mostra carregando e depois o relatório com valor e percentual', () => {
+    const { fixture, q, qa } = montar();
+    expect(q('categorias-carregando')).not.toBeNull();
+    expect(q('evolucao-carregando')).not.toBeNull();
+    const c = reqCategorias();
+    expect(c.request.params.get('inicio')).toBe(inicioPadrao);
+    expect(c.request.params.get('fim')).toBe(fimPadrao);
+    expect(c.request.params.get('tipo')).toBe('DESPESA');
+    c.flush(categorias);
+    const e = reqEvolucao();
+    expect(e.request.params.get('meses')).toBe('6');
+    e.flush(evolucao);
+    fixture.detectChanges();
+
+    expect(q('grafico-rosca')).not.toBeNull();
+    expect(qa('categoria-nome')[0].textContent).toContain('Mercado');
+    expect(qa('categoria-percentual')[0].textContent).toContain('66,67%');
+    expect(qa('categoria-valor')[1].textContent).toContain('100,00');
+    expect(q('categorias-total')!.textContent).toContain('300,00');
+    expect(q('grafico-evolucao')).not.toBeNull();
+    expect(qa('barra-receitas').length).toBe(2);
+    expect(q('linha-mes-2026-12')!.textContent).toContain('3.268,10');
+  });
+
+  it('mostra estado vazio sem lançamentos', () => {
+    const { fixture, q } = montar();
+    reqCategorias().flush({ ...categorias, total: 0, itens: [] });
+    reqEvolucao().flush({
+      meses: [{ mes: '2026-12', receitas: 0, despesas: 0, resultado: 0 }],
+    });
+    fixture.detectChanges();
+    expect(q('categorias-vazio')).not.toBeNull();
+    expect(q('evolucao-vazio')).not.toBeNull();
+    expect(q('grafico-rosca')).toBeNull();
+  });
+
+  it('mostra erro e tenta novamente em cada bloco', () => {
+    const { fixture, q } = montar();
+    reqCategorias().flush({}, { status: 500, statusText: 'Erro' });
+    reqEvolucao().flush({}, { status: 500, statusText: 'Erro' });
+    fixture.detectChanges();
+    expect(q('erro-categorias')).not.toBeNull();
+    expect(q('erro-evolucao')).not.toBeNull();
+
+    q('btn-tentar-novamente-categorias')!.click();
+    q('btn-tentar-novamente-evolucao')!.click();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    fixture.detectChanges();
+    expect(q('erro-categorias')).toBeNull();
+    expect(q('grafico-rosca')).not.toBeNull();
+    expect(q('grafico-evolucao')).not.toBeNull();
+  });
+
+  it('troca o tipo e a quantidade de meses', () => {
+    const { fixture, q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    fixture.detectChanges();
+
+    q('aba-receita')!.querySelector('button')!.click();
+    expect(reqCategorias().request.params.get('tipo')).toBe('RECEITA');
+    q('btn-meses-12')!.querySelector('button')!.click();
+    expect(reqEvolucao().request.params.get('meses')).toBe('12');
+  });
+
+  it('refaz o relatório ao mudar o período e bloqueia período inválido', () => {
+    const { fixture, q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+
+    const inicio = q('input-data-inicio') as HTMLInputElement;
+    inicio.value = `${ano}-${mm}-05`;
+    inicio.dispatchEvent(new Event('change'));
+    expect(reqCategorias().request.params.get('inicio')).toBe(`${ano}-${mm}-05`);
+
+    const fim = q('input-data-fim') as HTMLInputElement;
+    fim.value = `${ano}-${mm}-02`;
+    fim.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    http.expectNone((r) => r.url === `${raiz}/relatorios/categorias`);
+    expect(q('erro-periodo')!.textContent).toContain('anterior');
+    expect((q('btn-exportar-csv') as HTMLButtonElement).disabled).toBe(true);
+
+    inicio.value = '1999-12-31';
+    inicio.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(q('erro-periodo')!.textContent).toContain('devem estar entre');
+  });
+
+  it('exporta o CSV do período e baixa o arquivo', () => {
+    const { nomes, restaurar } = espiarDownload();
+    const { fixture, q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+
+    q('btn-exportar-csv')!.click();
+    const r = http.expectOne((x) => x.url === `${raiz}/relatorios/lancamentos.csv`);
+    expect(r.request.params.get('inicio')).toBe(inicioPadrao);
+    expect(r.request.params.get('fim')).toBe(fimPadrao);
+    expect(r.request.responseType).toBe('blob');
+    fixture.detectChanges();
+    expect((q('btn-exportar-csv') as HTMLButtonElement).disabled).toBe(true);
+    r.flush(new Blob(['data;descricao\r\n']), {
+      headers: { 'Content-Disposition': 'attachment; filename="lancamentos-2027-01.csv"' },
+    });
+    expect(nomes.length).toBe(1);
+    expect(nomes[0]).toBe('lancamentos-2027-01.csv');
+    restaurar();
+  });
+
+  it('usa o nome do contrato quando o cabeçalho não vem e trata erro na exportação', () => {
+    const { nomes, restaurar } = espiarDownload();
+    const { fixture, q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+
+    q('btn-exportar-csv')!.click();
+    http.expectOne((x) => x.url === `${raiz}/relatorios/lancamentos.csv`).flush(new Blob(['x']));
+    expect(nomes[0]).toBe(`lancamentos-${ano}-${mm}.csv`);
+
+    q('btn-exportar-csv')!.click();
+    http
+      .expectOne((x) => x.url === `${raiz}/relatorios/lancamentos.csv`)
+      .flush(new Blob(['x']), { status: 500, statusText: 'Erro' });
+    fixture.detectChanges();
+    expect(q('erro-exportacao')!.textContent).toContain('Não foi possível exportar');
+    expect(nomes.length).toBe(1);
+
+    q('btn-exportar-csv')!.click();
+    http
+      .expectOne((x) => x.url === `${raiz}/relatorios/lancamentos.csv`)
+      .flush(new Blob(['x']), { status: 400, statusText: 'Erro' });
+    fixture.detectChanges();
+    expect(q('erro-exportacao')!.textContent).toContain('Período inválido');
+    restaurar();
+  });
+});
+
+describe('funções do relatório', () => {
+  it('monta as fatias acumulando o percentual', () => {
+    const f = montarFatias(categorias.itens);
+    expect(f[0].inicio).toBe(0);
+    expect(f[1].inicio).toBeCloseTo(66.67);
+  });
+
+  it('escala as barras pelo maior valor e zera meses sem movimento', () => {
+    const b = montarBarras(evolucao.meses);
+    expect(b[0].receitas.altura).toBe(0);
+    expect(b[1].receitas.altura).toBeGreaterThan(b[1].despesas.altura);
+    expect(b[1].x).toBeGreaterThan(b[0].x);
+    expect(montarBarras([])).toEqual([]);
+  });
+
+  it('formata rótulo do mês e nome do arquivo', () => {
+    expect(rotuloMes('2026-12')).toBe('12/26');
+    expect(nomeArquivoCsv('2027-01-01', '2027-01-31')).toBe('lancamentos-2027-01.csv');
+    expect(nomeArquivoCsv('2027-01-15', '2027-02-10')).toBe(
+      'lancamentos-2027-01-15_2027-02-10.csv',
+    );
+  });
+});
