@@ -4,6 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:homologacao": "ng serve --configuration homologacao",
+    "build:homologacao": "ng build --configuration homologacao",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
