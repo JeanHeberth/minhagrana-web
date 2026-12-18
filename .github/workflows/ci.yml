@@ -68,10 +68,10 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Compilar o Angular (configuration mobile)
-        run: npx ng build --configuration mobile
+        run: ./node_modules/.bin/ng build --configuration mobile
 
       - name: Sincronizar o projeto Android
-        run: npx cap sync android
+        run: ./node_modules/.bin/cap sync android
 
       - name: Gerar o APK de debug
         working-directory: android
