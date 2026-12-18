@@ -3,7 +3,10 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "schematicCollections": ["angular-eslint"]
+    "schematicCollections": [
+      "angular-eslint"
+    ],
+    "analytics": "7aaf9b01-1367-4d76-8195-f602a0cfe1f6"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -58,6 +61,17 @@
                   "with": "src/environments/environment.development.ts"
                 }
               ]
+            },
+            "mobile": {
+              "optimization": true,
+              "outputHashing": "all",
+              "sourceMap": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.mobile.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -70,6 +84,9 @@
             },
             "development": {
               "buildTarget": "minhagrana-web:build:development"
+            },
+            "mobile": {
+              "buildTarget": "minhagrana-web:build:mobile"
             }
           },
           "defaultConfiguration": "development"
