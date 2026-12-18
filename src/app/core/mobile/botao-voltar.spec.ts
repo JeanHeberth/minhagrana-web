@@ -1,19 +1,25 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { App } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
+import type { BackButtonListener } from '@capacitor/app';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { registrarBotaoVoltar } from './botao-voltar';
 
-vi.mock('@capacitor/app', () => ({
-  App: { addListener: vi.fn(), exitApp: vi.fn() },
-}));
+// Outros specs importam app.config e podem carregar botao-voltar com o App real
+// no mesmo worker. Reavalie o módulo após registrar o mock do Capacitor.
+const { addListener, sair } = vi.hoisted(() => {
+  vi.resetModules();
+  return {
+    addListener:
+      vi.fn<(evento: 'backButton', ouvinte: BackButtonListener) => Promise<PluginListenerHandle>>(),
+    sair: vi.fn<() => Promise<void>>(),
+  };
+});
+
+vi.mock('@capacitor/app', () => ({ App: { addListener, exitApp: sair } }));
 
 describe('registrarBotaoVoltar', () => {
-  type Ouvinte = (evento: { canGoBack: boolean }) => void;
-  let ouvinte: Ouvinte;
   let voltar: ReturnType<typeof vi.fn>;
-  const sair = vi.mocked(App.exitApp);
   let url: string;
 
   beforeEach(() => {
@@ -32,44 +38,44 @@ describe('registrarBotaoVoltar', () => {
         { provide: Location, useValue: { back: voltar } },
       ],
     });
-    vi.mocked(App.addListener).mockClear();
+    addListener.mockClear().mockResolvedValue({ remove: () => Promise.resolve() });
     sair.mockClear().mockResolvedValue();
-    vi.mocked(App.addListener).mockImplementation(((_: string, fn: Ouvinte) => {
-      ouvinte = fn;
-      return Promise.resolve({ remove: () => Promise.resolve() });
-    }) as never);
   });
 
-  afterEach(() => vi.mocked(Capacitor.isNativePlatform).mockRestore?.());
+  afterEach(() => vi.restoreAllMocks());
 
   function registrar(nativo: boolean): void {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(nativo);
     TestBed.runInInjectionContext(registrarBotaoVoltar);
   }
 
+  function pressionarVoltar(canGoBack: boolean): void {
+    registrar(true);
+    expect(addListener).toHaveBeenCalledExactlyOnceWith('backButton', expect.any(Function));
+    const [, ouvinte] = addListener.mock.calls[0];
+    ouvinte({ canGoBack });
+  }
+
   it('não registra nada no navegador', () => {
     registrar(false);
-    expect(App.addListener).not.toHaveBeenCalled();
+    expect(addListener).not.toHaveBeenCalled();
   });
 
   it('volta no histórico fora das telas raiz', () => {
-    registrar(true);
-    ouvinte({ canGoBack: true });
+    pressionarVoltar(true);
     expect(voltar).toHaveBeenCalled();
     expect(sair).not.toHaveBeenCalled();
   });
 
   it.each(['/', '/login', '/?x=1'])('fecha o app na tela raiz %s', (rota) => {
     url = rota;
-    registrar(true);
-    ouvinte({ canGoBack: true });
+    pressionarVoltar(true);
     expect(sair).toHaveBeenCalled();
     expect(voltar).not.toHaveBeenCalled();
   });
 
   it('fecha o app quando não há histórico', () => {
-    registrar(true);
-    ouvinte({ canGoBack: false });
+    pressionarVoltar(false);
     expect(sair).toHaveBeenCalled();
   });
 });
