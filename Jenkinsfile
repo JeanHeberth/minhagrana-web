@@ -26,12 +26,12 @@ pipeline {
                             node -v
                             npm -v
                             npm install
-                            npm run build
+                            npm run build -- --base-href "/${JOB_NAME}/"
                         '''
                     } else {
                         bat '''
                             call npm install
-                            call npm run build
+                            call npm run build -- --base-href "/%JOB_NAME%/"
                         '''
                     }
                 }
@@ -51,7 +51,7 @@ pipeline {
                         sh '''
                             TOMCAT_WEBAPPS="${TOMCAT_WEBAPPS_UNIX}"
                             APP_NAME="${JOB_NAME}"
-                            DIST_PATH="${WORKSPACE}/dist"
+                            DIST_PATH="${WORKSPACE}/dist/minhagrana-web/browser"
 
                             rm -rf "$TOMCAT_WEBAPPS/$APP_NAME"
                             mkdir -p "$TOMCAT_WEBAPPS/$APP_NAME"
@@ -62,7 +62,7 @@ pipeline {
                         bat '''
                             set TOMCAT_WEBAPPS=%TOMCAT_WEBAPPS_WINDOWS%
                             set APP_NAME=%JOB_NAME%
-                            set DIST_PATH=%WORKSPACE%\\dist
+                            set DIST_PATH=%WORKSPACE%\\dist\\minhagrana-web\\browser
 
                             if exist "%TOMCAT_WEBAPPS%\\%APP_NAME%" (
                                 rmdir /S /Q "%TOMCAT_WEBAPPS%\\%APP_NAME%"
