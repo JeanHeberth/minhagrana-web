@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    tools {
+        nodejs 'node24'
+    }
+
     environment {
         APP_NAME = "${JOB_NAME}"
         TOMCAT_WEBAPPS_WINDOWS = "C:\\apache-tomcat-11.0.11\\webapps"
