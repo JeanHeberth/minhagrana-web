@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MinhaGrana</string>
+    <string name="title_activity_main">MinhaGrana</string>
+    <string name="package_name">br.com.minhagrana.app</string>
+    <string name="custom_url_scheme">br.com.minhagrana.app</string>
+</resources>
