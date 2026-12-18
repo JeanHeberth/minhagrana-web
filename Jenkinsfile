@@ -26,12 +26,12 @@ pipeline {
                             node -v
                             npm -v
                             npm install
-                            npm run build -- --base-href "/${JOB_NAME}/"
+                            npm run build:homologacao -- --base-href "/${JOB_NAME}/"
                         '''
                     } else {
                         bat '''
                             call npm install
-                            call npm run build -- --base-href "/%JOB_NAME%/"
+                            call npm run build:homologacao -- --base-href "/%JOB_NAME%/"
                         '''
                     }
                 }
