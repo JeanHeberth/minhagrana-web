@@ -12,6 +12,19 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Homologação via Tailscale
+
+Com o Tailscale conectado, execute `npm run start:homologacao` e acesse
+`http://localhost:4200`. Para gerar o build, execute `npm run build:homologacao`.
+
+A base da API é `http://100.83.72.100:9999/minhagrana-api/api`. O prefixo
+`/minhagrana-api` corresponde ao contexto da aplicação no Tomcat.
+
+No servidor da API, inclua em `AUTH_ORIGENS_PERMITIDAS` a origem exata do front
+(protocolo, host e porta, sem barra final). Para a execução local padrão, use
+`AUTH_ORIGENS_PERMITIDAS=http://localhost:4200`. Configure `AUTH_COOKIE_SEGURO=false`
+somente na homologação com HTTP via Tailscale.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
