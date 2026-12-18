@@ -62,3 +62,22 @@ Thumbs.db
 /blob-report
 /playwright/.cache
 /e2e-log.txt
+
+# >>> kit AgentesParaDesenvolvimento (gerado por instalar.sh; edite fora deste bloco)
+# Agentes e skills vêm do kit: instale ou atualize com instalar.sh --atualizar
+/.claude/agents/
+/.claude/skills/
+/.codex/agents/
+/.agents/skills/
+/.agents/scripts/
+# Preferências locais do Claude Code
+.claude/settings.local.json
+# Credenciais locais (os modelos sem segredos continuam versionados)
+.env
+.env.*
+!.env-exemplo
+!.env.example
+!.env.sample
+# Rascunho de prints de teste (a evidência fica nos cards e no Zephyr)
+/evidencias*/
+# <<< kit AgentesParaDesenvolvimento
