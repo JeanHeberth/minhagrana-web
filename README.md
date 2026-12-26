@@ -113,8 +113,36 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App \
 ```
 
 O simulador dispensa conta paga. A distribuição pelo TestFlight exige adesão paga
-ao Apple Developer Program (MG-185). O build mobile ainda aponta para o endereço
-do emulador Android. A integração da API no iOS fica para o MG-183.
+ao Apple Developer Program (MG-185).
+
+### Rede e API no simulador iOS (MG-183)
+
+- **apiUrl.** Os scripts `mobile:ios:*` usam a configuration `mobile-ios` (`src/environments/environment.mobile-ios.ts`), com
+  `http://localhost:8089/api`. No simulador o `localhost` é o da máquina; `10.0.2.2` só existe no emulador Android, que continua
+  com a configuration `mobile`. A web (produção, homologação, desenvolvimento) não muda.
+- **API local.** Suba a `minhagrana-api` na porta 8089 (veja o README dela) com `AUTH_COOKIE_SEGURO=false` e
+  `AUTH_ORIGENS_PERMITIDAS=http://localhost` (origem do app iOS).
+- **CapacitorHttp.** Permanece `enabled: true` em `capacitor.config.ts`: as chamadas à API saem pelo cliente HTTP nativo (URLSession),
+  sem CORS do WebView, e o cookie `refreshToken` fica no armazenamento de cookies do app.
+- **ATS (App Transport Security).** HTTP só na configuração Debug e só para `localhost`. O Debug usa `ios/App/App/Info-Debug.plist`
+  (`INFOPLIST_FILE` da configuração Debug), igual ao `Info.plist` mais `NSAppTransportSecurity` com `NSExceptionDomains > localhost`
+  (`NSExceptionAllowsInsecureHTTPLoads`, sem subdomínios). O Release usa `ios/App/App/Info.plist`, sem ATS: só HTTPS.
+  Nunca se usa `NSAllowsArbitraryLoads`. Ao alterar o `Info.plist`, repita a alteração no `Info-Debug.plist`.
+  Para conferir os produtos:
+
+  ```bash
+  for c in Debug Release; do
+    xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration $c \
+      -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build
+    plutil -p /tmp/dd/Build/Products/$c-iphonesimulator/App.app/Info.plist | grep -A6 NSAppTransportSecurity
+  done
+  ```
+- **Cookie de refresh.** Em produção e homologação ele continua `Secure`, `HttpOnly` e `SameSite=Strict`. No simulador, sobre
+  `http://localhost`, o cookie com `Secure` não é mantido: o login funciona, mas a sessão não é restaurada ao reabrir o app.
+  Por isso a API local sobe com `AUTH_COOKIE_SEGURO=false` (configuração existente; nenhum código muda e o `SameSite` não é relaxado).
+- **Timeout.** A restauração da sessão mantém o limite de 8 s (MG-182): com a API fora do ar o app mostra o login, não tela em branco.
+- **Dispositivo físico.** Só documentado, fora do escopo: o `localhost` do aparelho não é o do Mac. Seria preciso o IP do Mac na rede
+  no `apiUrl` e uma exceção de ATS para esse host, só no Debug.
 
 ## Running unit tests
 
