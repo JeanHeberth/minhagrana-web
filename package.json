@@ -14,7 +14,7 @@
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
     "mobile:apk": "bash scripts/mobile/gerar-apk.sh",
     "mobile:ios:check": "bash scripts/mobile/verificar-ios.sh",
-    "mobile:ios:sync": "ng build --configuration mobile && cap sync ios",
+    "mobile:ios:sync": "ng build --configuration mobile-ios && cap sync ios",
     "mobile:ios:open": "npm run mobile:ios:sync && cap open ios",
     "mobile:ios": "npm run mobile:ios:open",
     "mobile:ios:run": "npm run mobile:ios:sync && cap run ios --no-sync --target-name 'iPhone 18 Pro'",
