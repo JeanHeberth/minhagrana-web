@@ -16,6 +16,7 @@
     "mobile:ios:check": "bash scripts/mobile/verificar-ios.sh",
     "mobile:ios:sync": "ng build --configuration mobile && cap sync ios",
     "mobile:ios:open": "npm run mobile:ios:sync && cap open ios",
+    "mobile:ios": "npm run mobile:ios:open",
     "mobile:ios:run": "npm run mobile:ios:sync && cap run ios --no-sync --target-name 'iPhone 18 Pro'",
     "e2e": "playwright test",
     "e2e:massa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/support/preparar-massa.ts",

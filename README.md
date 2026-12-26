@@ -101,6 +101,7 @@ npm ci
 npm run mobile:ios:check  # consulta Node, Xcode, SDK, CocoaPods, runtimes e dispositivos
 npm run mobile:ios:sync   # ng build --configuration mobile e cap sync ios
 npm run mobile:ios:open   # sincroniza e abre o projeto no Xcode
+npm run mobile:ios        # atalho para mobile:ios:open
 npm run mobile:ios:run    # sincroniza, compila e executa no iPhone 18 Pro
 ```
 
