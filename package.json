@@ -13,6 +13,11 @@
     "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
     "mobile:apk": "bash scripts/mobile/gerar-apk.sh",
+    "mobile:ios:check": "bash scripts/mobile/verificar-ios.sh",
+    "mobile:ios:sync": "ng build --configuration mobile && cap sync ios",
+    "mobile:ios:open": "npm run mobile:ios:sync && cap open ios",
+    "mobile:ios": "npm run mobile:ios:open",
+    "mobile:ios:run": "npm run mobile:ios:sync && cap run ios --no-sync --target-name 'iPhone 18 Pro'",
     "e2e": "playwright test",
     "e2e:massa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/support/preparar-massa.ts",
     "test:massa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/e2e/*.test.ts"
@@ -31,6 +36,7 @@
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
