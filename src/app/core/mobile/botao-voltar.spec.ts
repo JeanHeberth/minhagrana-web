@@ -67,11 +67,27 @@ describe('registrarBotaoVoltar', () => {
     expect(sair).not.toHaveBeenCalled();
   });
 
-  it.each(['/', '/login', '/?x=1'])('fecha o app na tela raiz %s', (rota) => {
+  it.each(['/', '/login', '/?x=1', '/login#secao', '/login?x=1#y', '/login/', '?x=1', ''])(
+    'fecha o app na tela raiz %s',
+    (rota) => {
+      url = rota;
+      pressionarVoltar(true);
+      expect(sair).toHaveBeenCalled();
+      expect(voltar).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['/loginx', '/login/x', '/contas/'])('volta no histórico na rota %s', (rota) => {
     url = rota;
     pressionarVoltar(true);
-    expect(sair).toHaveBeenCalled();
+    expect(voltar).toHaveBeenCalled();
+    expect(sair).not.toHaveBeenCalled();
+  });
+
+  it('não chama nada antes de pressionar voltar', () => {
+    registrar(true);
     expect(voltar).not.toHaveBeenCalled();
+    expect(sair).not.toHaveBeenCalled();
   });
 
   it('fecha o app quando não há histórico', () => {
