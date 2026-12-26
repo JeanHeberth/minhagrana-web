@@ -85,6 +85,37 @@ API para o app (variáveis do `minhagrana-api`):
 
 O CI (`.github/workflows/ci.yml`, job `apk`) gera o mesmo `.apk` e o publica como artefato `minhagrana-debug-apk`.
 
+## App iOS (Capacitor)
+
+O MinhaGrana (`br.com.minhagrana.app`) usa o mesmo build Angular mobile do Android.
+O projeto em `ios/App/App.xcodeproj` tem como alvo iOS 16 ou superior.
+Usamos Swift Package Manager porque o Capacitor 9.2 e o plugin `@capacitor/app` já fornecem `Package.swift`.
+
+No macOS, use Node 26 (ou 24 a partir de 24.15), npm e Xcode completo selecionado em
+Command Line Tools. Instale o runtime iOS e crie um simulador chamado `iPhone 18 Pro` no Xcode.
+A configuração de referência do MG-181 usa Node 26.12.0, Xcode 27.3 e iOS 27.3.
+CocoaPods 1.17.0 está instalado no Mac de referência, mas é opcional.
+
+```bash
+npm ci
+npm run mobile:ios:check  # consulta Node, Xcode, SDK, CocoaPods, runtimes e dispositivos
+npm run mobile:ios:sync   # ng build --configuration mobile e cap sync ios
+npm run mobile:ios:open   # sincroniza e abre o projeto no Xcode
+npm run mobile:ios        # atalho para mobile:ios:open
+npm run mobile:ios:run    # sincroniza, compila e executa no iPhone 18 Pro
+```
+
+Para compilar pelo terminal após o sync, sem abrir o Xcode, execute na raiz do repositório
+
+```bash
+xcodebuild -project ios/App/App.xcodeproj -scheme App \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
+```
+
+O simulador dispensa conta paga. A distribuição pelo TestFlight exige adesão paga
+ao Apple Developer Program (MG-185). O build mobile ainda aponta para o endereço
+do emulador Android. A integração da API no iOS fica para o MG-183.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

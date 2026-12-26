@@ -15,6 +15,9 @@ const config: CapacitorConfig = {
     // WebView não vale entre http://localhost e 10.0.2.2). Ver README, seção "App Android".
     CapacitorHttp: { enabled: true },
   },
+  ios: {
+    contentInset: 'never',
+  },
   android: {
     allowMixedContent: false,
   },
