@@ -1,6 +1,16 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { catchError, finalize, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+  timeout,
+} from 'rxjs';
 import { authUrl } from './auth-endpoints';
 
 interface Credenciais {
@@ -21,6 +31,9 @@ const opcoes = { withCredentials: true };
 // Corpo JSON vazio: sem corpo, o cliente HTTP nativo do app Android envia form-urlencoded e a API
 // responde 415. O refresh token segue no cookie.
 const corpoVazio = {};
+// Sem limite, API inalcançável (ex.: iOS sem apiUrl válido) deixa o refresh pendurado e a tela em
+// branco; com o timeout o estado vira null e o guard leva ao login.
+const TEMPO_MAX_RESTAURACAO_MS = 8000;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -70,6 +83,7 @@ export class AuthService {
     this.renovacao ??= this.http
       .post<RespostaSessao>(`${authUrl}/refresh`, corpoVazio, opcoes)
       .pipe(
+        timeout(TEMPO_MAX_RESTAURACAO_MS),
         map(({ accessToken }) => ({ id: atual?.id ?? Symbol(), accessToken })),
         tap({
           next: (sessao) => {
