@@ -83,6 +83,17 @@
                   "with": "src/environments/environment.mobile.ts"
                 }
               ]
+            },
+            "mobile-ios": {
+              "optimization": true,
+              "outputHashing": "all",
+              "sourceMap": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.mobile-ios.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -101,6 +112,9 @@
             },
             "mobile": {
               "buildTarget": "minhagrana-web:build:mobile"
+            },
+            "mobile-ios": {
+              "buildTarget": "minhagrana-web:build:mobile-ios"
             }
           },
           "defaultConfiguration": "development"
