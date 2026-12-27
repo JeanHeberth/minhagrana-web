@@ -22,6 +22,7 @@
     padding: calc(52px + var(--safe-top)) calc(16px + var(--safe-right))
       var(--reserva-botao-flutuante) calc(16px + var(--safe-left));
     background: linear-gradient(
+      to bottom,
       #fff calc(88px + var(--safe-top)),
       transparent calc(88px + var(--safe-top))
     );
