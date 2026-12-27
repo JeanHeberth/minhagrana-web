@@ -14,7 +14,20 @@ export const PERMANENCIA_MINIMA_MS = 300;
   template: `
     @if (visivel()) {
       <div class="indicador" role="status" data-testid="indicador-restauracao">
-        <mat-progress-spinner mode="indeterminate" [diameter]="40" aria-hidden="true" />
+        <img
+          class="logo"
+          src="assets/logo-minha-grana.svg"
+          alt="Minha Grana"
+          width="153"
+          height="32"
+          data-testid="indicador-logo"
+        />
+        <mat-progress-spinner
+          class="spinner"
+          mode="indeterminate"
+          [diameter]="40"
+          aria-hidden="true"
+        />
         <span class="texto">Carregando…</span>
       </div>
     }
@@ -31,9 +44,17 @@ export const PERMANENCIA_MINIMA_MS = 300;
       gap: 16px;
       padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
         env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-      background: var(--mat-sys-background);
-      color: var(--mat-sys-on-surface);
+      background: #f5f8f6;
+      color: #0b3d2e;
+      font-family: Inter, var(--mat-sys-body-large-font, sans-serif);
       z-index: 1000;
+    }
+    .spinner {
+      --mat-progress-spinner-active-indicator-color: #12805c;
+    }
+    .logo {
+      display: block;
+      margin-bottom: 8px;
     }
     .texto {
       font-size: 16px;
