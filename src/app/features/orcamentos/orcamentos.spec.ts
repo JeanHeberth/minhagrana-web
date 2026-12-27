@@ -161,6 +161,15 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(q('btn-excluir-orcamento-c1', item)).not.toBeNull();
   });
 
+  it('estiliza o selo como no Figma e usa texto escuro em ATENÇÃO', async () => {
+    await montar([mercado, orc('o3', 'c3', 'Casa', 1000, 800)]);
+    const selo = (id: string) => getComputedStyle(q('orcamento-status', q(id)!)!);
+    const ok = selo('orcamento-c1');
+    expect([ok.borderRadius, ok.paddingLeft, ok.paddingTop]).toEqual(['16px', '12px', '6px']);
+    expect(ok.color).toBe('rgb(46, 125, 50)');
+    expect(selo('orcamento-c3').color).toBe('rgb(122, 82, 0)');
+  });
+
   it('aplica números tabulares nos valores e tipografia pequena em Editar e Excluir', async () => {
     await montar([mercado]);
     const item = q('orcamento-c1')!;
