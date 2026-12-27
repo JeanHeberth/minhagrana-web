@@ -53,7 +53,10 @@ describe('Shell', () => {
       .map((e) => e.textContent ?? '')
       .join('');
     expect(css).toMatch(/--reserva-botao-flutuante:\s*calc\(71px \+ 31px \+ 56px/);
-    expect(css).toMatch(/padding:\s*52px 16px var\(--reserva-botao-flutuante\)/);
+    // MG-184: topo e laterais somam a área segura; o fim continua reservando a faixa do botão.
+    expect(css).toMatch(
+      /padding:\s*calc\(52px \+ var\(--safe-top\)\)[^;]*--reserva-botao-flutuante/,
+    );
   });
 
   it('MG-176 não reserva a faixa do botão no desktop', () => {

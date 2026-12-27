@@ -76,7 +76,7 @@ export function mensagemAvisoOrcamento(alerta: AlertaOrcamento): string {
     @media (max-width: 600px) {
       .mat-mdc-snack-bar-container.aviso-orcamento-atencao,
       .mat-mdc-snack-bar-container.aviso-orcamento-estourado {
-        margin-bottom: calc(79px + env(safe-area-inset-bottom, 0px));
+        margin-bottom: calc(79px + var(--safe-bottom));
         pointer-events: auto;
       }
 
