@@ -52,6 +52,17 @@ describe('MG-193 indicador de restauração da sessão', () => {
     expect(indicador()?.querySelector('mat-progress-spinner')).not.toBeNull();
   });
 
+  it('MG-196 mostra o logo da marca junto do spinner e do texto', () => {
+    iniciar();
+    avancar(200);
+    const logo = indicador()?.querySelector<HTMLImageElement>('[data-testid="indicador-logo"]');
+    expect(logo).not.toBeNull();
+    expect(logo?.getAttribute('src')).toContain('logo-minha-grana.svg');
+    expect(logo?.getAttribute('alt')).toBe('Minha Grana');
+    expect(indicador()?.querySelector('mat-progress-spinner')).not.toBeNull();
+    expect(indicador()?.textContent).toContain('Carregando…');
+  });
+
   it('restauração mais rápida que 200 ms não mostra o indicador (sem flash)', () => {
     const req = iniciar();
     avancar(150);
