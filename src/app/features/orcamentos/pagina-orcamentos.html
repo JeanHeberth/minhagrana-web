@@ -17,7 +17,8 @@
           role="status"
           [attr.aria-label]="rotuloMes()"
           data-testid="mes-atual"
-          >{{ rotuloMesCurto() }}</span
+          ><span class="mes-longo">{{ rotuloMes() }}</span
+          ><span class="mes-curto">{{ rotuloMesCurto() }}</span></span
         >
         <button
           type="button"

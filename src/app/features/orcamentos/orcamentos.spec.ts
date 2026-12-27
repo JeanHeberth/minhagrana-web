@@ -174,11 +174,23 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(editar.fontWeight).toBe('600');
   });
 
-  it('mostra o mês na pílula abreviada e mantém a troca de mês', async () => {
+  it('mostra o mês na pílula (por extenso no desktop, abreviado no mobile) e mantém a troca de mês', async () => {
     await montar([]);
     const pilula = q('mes-atual')!;
-    expect(pilula.textContent?.trim()).toMatch(/^[A-Z][a-zç]{2} \d{4}$/);
+    expect(pilula.querySelector('.mes-curto')?.textContent?.trim()).toMatch(
+      /^[A-Z][a-zç]{2} \d{4}$/,
+    );
+    expect(pilula.querySelector('.mes-longo')?.textContent?.trim()).toMatch(
+      /^[A-ZÇ][a-zç]+ \d{4}$/,
+    );
     expect(pilula.getAttribute('aria-label')).toMatch(/^[A-ZÇ][a-zç]+ \d{4}$/);
+    const estilo = getComputedStyle(pilula);
+    expect([estilo.fontSize, estilo.fontWeight, estilo.borderRadius]).toEqual([
+      '12px',
+      '500',
+      '16px',
+    ]);
+    expect(getComputedStyle(q('pagina-orcamentos')!.querySelector('h1')!).fontSize).toBe('26px');
     const antes = pilula.textContent;
     clicar('btn-mes-proximo');
     await atualizar();
