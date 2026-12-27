@@ -35,6 +35,8 @@ const corpoVazio = {};
 // Sem limite, API inalcançável (ex.: iOS sem apiUrl válido) deixa o refresh pendurado e a tela em
 // branco; com o timeout o estado vira null e o guard leva ao login.
 const TEMPO_MAX_RESTAURACAO_MS = 8000;
+// Login com API que aceita a conexão e não responde deixaria a tela em "Entrando…" para sempre.
+const TEMPO_MAX_LOGIN_MS = 10000;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -49,6 +51,7 @@ export class AuthService {
 
   entrar(credenciais: Credenciais): Observable<SessaoAtiva> {
     return this.http.post<RespostaSessao>(`${authUrl}/login`, credenciais, opcoes).pipe(
+      timeout(TEMPO_MAX_LOGIN_MS),
       map(({ accessToken }) => ({ id: Symbol(), accessToken })),
       tap((sessao) => this.estado.set(sessao)),
     );
