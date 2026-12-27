@@ -124,6 +124,11 @@ ao Apple Developer Program (MG-185).
   `AUTH_ORIGENS_PERMITIDAS=http://localhost` (origem do app iOS).
 - **CapacitorHttp.** Permanece `enabled: true` em `capacitor.config.ts`: as chamadas à API saem pelo cliente HTTP nativo (URLSession),
   sem CORS do WebView, e o cookie `refreshToken` fica no armazenamento de cookies do app.
+- **Área segura (MG-184).** O `index.html` usa `viewport-fit=cover`; o WebView ocupa a tela toda (`contentInset: 'never'`) e os recuos
+  de notch, Dynamic Island, barra de status e home indicator vêm de `env(safe-area-inset-*)`, expostos em `src/styles.scss` como
+  `--safe-top/right/bottom/left` (valem 0 px sem recorte, então Android e web não mudam). Todo elemento `fixed`/`sticky`/`100vh` novo deve
+  somar essas variáveis. O app declara só o tema claro (`UIUserInterfaceStyle = Light`). No iOS não há botão voltar físico: o evento
+  `backButton` do Capacitor só existe no Android, e o app iOS não fecha por gesto.
 - **ATS (App Transport Security).** HTTP só na configuração Debug e só para `localhost`. O Debug usa `ios/App/App/Info-Debug.plist`
   (`INFOPLIST_FILE` da configuração Debug), igual ao `Info.plist` mais `NSAppTransportSecurity` com `NSExceptionDomains > localhost`
   (`NSExceptionAllowsInsecureHTTPLoads`, sem subdomínios). O Release usa `ios/App/App/Info.plist`, sem ATS: só HTTPS.

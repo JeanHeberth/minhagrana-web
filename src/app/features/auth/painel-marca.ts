@@ -17,7 +17,7 @@ import { Component } from '@angular/core';
       flex-direction: column;
       justify-content: center;
       gap: 1.5rem;
-      padding-inline: 4rem;
+      padding-inline: calc(4rem + var(--safe-left)) 4rem;
       background: #0b3d2e;
       color: #fff;
     }

@@ -4,7 +4,10 @@
   z-index: 10;
   display: flex;
   justify-content: space-around;
-  height: 71px;
+  box-sizing: border-box;
+  /* 71 px de abas + área do home indicator; o fundo branco cobre o indicador (MG-184). */
+  height: calc(71px + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: #fff;
   border-top: 1px solid #e0e8e3;
 }
@@ -33,9 +36,9 @@
 
 .fab {
   position: fixed;
-  right: 16px;
-  /* 71 px da barra + 31 px de folga, como no frame T09 Mobile */
-  bottom: 102px;
+  right: calc(16px + var(--safe-right));
+  /* 71 px da barra + 31 px de folga, como no frame T09 Mobile, mais o home indicator */
+  bottom: calc(102px + var(--safe-bottom));
   z-index: 11;
   --mat-fab-container-color: #12805c;
   --mat-fab-foreground-color: #fff;
