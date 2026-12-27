@@ -2,6 +2,8 @@
   /* Cores do guia visual (MG-200). */
   --orc-ok: #2e7d32;
   --orc-atencao: #d98a00;
+  /* Texto escuro do selo ATENÇÃO (contraste AA sobre o fundo claro). */
+  --orc-atencao-texto: #7a5200;
   --orc-estourado: #c62828;
   --orc-trilho: #e0e3e1;
   --orc-avatar: #e3f3eb;
@@ -154,14 +156,24 @@ p {
   }
 }
 
+/* Selo do Figma T11 (MG-199): fundo de superfície, raio 16, altura 29 px, padding 12x6.
+   A borda mantém a cor do status (exigida no MG-200); o texto de ATENÇÃO é escuro porque
+   D98A00 sobre branco não atinge o contraste AA. */
 .selo {
-  padding: 0.125rem 0.75rem;
+  box-sizing: border-box;
+  padding: 0.375rem 0.75rem;
   border: 1px solid currentcolor;
-  border-radius: var(--mat-sys-corner-full);
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container-lowest);
   font-family: Inter, sans-serif;
   font-size: 12px;
   font-weight: 500;
-  line-height: 16px;
+  line-height: 15px;
+}
+
+.atencao .selo {
+  color: var(--orc-atencao-texto);
+  border-color: var(--orc-atencao);
 }
 
 .percentual {
