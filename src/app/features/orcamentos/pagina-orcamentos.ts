@@ -38,10 +38,25 @@ const MESES = [
   'Dezembro',
 ];
 
+const MESES_CURTOS = [
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez',
+];
+
 const ROTULO_STATUS: Record<StatusOrcamento, string> = {
-  OK: 'Dentro do limite',
-  ATENCAO: 'Atenção',
-  ESTOURADO: 'Estourado',
+  OK: 'OK',
+  ATENCAO: 'ATENÇÃO',
+  ESTOURADO: 'ESTOURADO',
 };
 
 const GRAVIDADE: Record<StatusOrcamento, number> = { ESTOURADO: 0, ATENCAO: 1, OK: 2 };
@@ -53,6 +68,14 @@ export function ordenarOrcamentos(lista: readonly Orcamento[]): Orcamento[] {
       GRAVIDADE[a.status] - GRAVIDADE[b.status] ||
       a.categoria.nome.localeCompare(b.categoria.nome, 'pt-BR', { sensitivity: 'base' }),
   );
+}
+
+/**
+ * Percentual arredondado ao inteiro mais próximo. De 99,5 a 99,99 mostra 99%, para não
+ * contradizer o status ATENÇÃO (só 100% ou mais é ESTOURADO).
+ */
+export function percentualInteiro(percentual: number): number {
+  return percentual >= 99.5 && percentual < 100 ? 99 : Math.round(percentual);
 }
 
 const dois = (n: number) => String(n).padStart(2, '0');
@@ -81,6 +104,8 @@ export class PaginaOrcamentos {
   /** Mês de 0 a 11. */
   protected readonly mes = signal(this.hoje.getMonth());
   protected readonly rotuloMes = computed(() => `${MESES[this.mes()]} ${this.ano()}`);
+  /** Rótulo curto da pílula do cabeçalho, ex.: "Jan 2027". */
+  protected readonly rotuloMesCurto = computed(() => `${MESES_CURTOS[this.mes()]} ${this.ano()}`);
   /** Mês consultado, no formato AAAA-MM da API. */
   protected readonly mesApi = computed(() => `${this.ano()}-${dois(this.mes() + 1)}`);
 
@@ -131,7 +156,7 @@ export class PaginaOrcamentos {
   }
 
   protected percentualTexto(percentual: number): string {
-    return `${percentual.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+    return `${percentualInteiro(percentual).toLocaleString('pt-BR')}%`;
   }
 
   protected carregar(): void {

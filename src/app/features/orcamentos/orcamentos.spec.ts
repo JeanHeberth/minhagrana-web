@@ -9,7 +9,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { environment } from '../../../environments/environment';
 import { Orcamento } from './orcamentos-service';
-import { PaginaOrcamentos, ordenarOrcamentos } from './pagina-orcamentos';
+import { PaginaOrcamentos, ordenarOrcamentos, percentualInteiro } from './pagina-orcamentos';
 
 const raiz =
   new URL(environment.apiUrl, 'http://localhost').pathname === '/api'
@@ -118,7 +118,7 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(q('orcamento-gasto', q('orcamento-c1')!)?.textContent).toContain('500,00');
     expect(q('orcamento-limite', q('orcamento-c1')!)?.textContent).toContain('1.000,00');
     expect(q('orcamento-percentual', q('orcamento-c1')!)?.textContent).toContain('50%');
-    expect(q('orcamento-status', q('orcamento-c1')!)?.textContent).toContain('Dentro do limite');
+    expect(q('orcamento-status', q('orcamento-c1')!)?.textContent?.trim()).toBe('OK');
     const barra = q('orcamento-barra', q('orcamento-c1')!)!;
     expect(barra.getAttribute('role')).toBe('progressbar');
     expect(barra.getAttribute('aria-valuenow')).toBe('50');
@@ -128,13 +128,103 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(estourada.classList).toContain('estourado');
     expect(estourada.getAttribute('aria-valuenow')).toBe('100');
     expect(q('orcamento-percentual', q('orcamento-c2')!)?.textContent).toContain('125%');
-    expect(q('orcamento-status', q('orcamento-c2')!)?.textContent).toContain('Estourado');
+    expect(q('orcamento-status', q('orcamento-c2')!)?.textContent).toContain('ESTOURADO');
   });
 
   it('usa a cor de atenção entre 80% e 99,99%', async () => {
     await montar([orc('o3', 'c1', 'Mercado', 1000, 800)]);
     expect(q('orcamento-barra')?.classList).toContain('atencao');
-    expect(q('orcamento-status')?.textContent).toContain('Atenção');
+    expect(q('orcamento-status')?.textContent).toContain('ATENÇÃO');
+  });
+
+  it('arredonda o percentual ao inteiro e mostra 99% de 99,5 a 99,99 com status ATENÇÃO', async () => {
+    await montar([orc('o3', 'c1', 'Mercado', 10000, 9999), orc('o4', 'c2', 'Pets', 10000, 10565)]);
+    const quase = q('orcamento-c1')!;
+    expect(q('orcamento-percentual', quase)?.textContent?.trim()).toBe('99%');
+    expect(q('orcamento-status', quase)?.textContent?.trim()).toBe('ATENÇÃO');
+    expect(quase.querySelector('.situacao')?.classList).toContain('atencao');
+    const estourado = q('orcamento-c2')!;
+    expect(q('orcamento-percentual', estourado)?.textContent?.trim()).toBe('106%');
+    expect(estourado.querySelector('.situacao')?.classList).toContain('estourado');
+  });
+
+  it('mostra o avatar decorativo sem letra e mantém Editar e Excluir após os valores', async () => {
+    await montar([mercado]);
+    const item = q('orcamento-c1')!;
+    const avatar = item.querySelector('.avatar')!;
+    expect(avatar.textContent?.trim()).toBe('');
+    expect(avatar.getAttribute('aria-hidden')).toBe('true');
+    expect(q('orcamento-categoria', item)?.textContent?.trim()).toBe('Mercado');
+    const filhos = Array.from(item.children).map((c) => c.className.split(' ')[0]);
+    expect(filhos).toEqual(['linha-topo', 'barra', 'valores', 'acoes']);
+    expect(q('btn-editar-orcamento-c1', item)).not.toBeNull();
+    expect(q('btn-excluir-orcamento-c1', item)).not.toBeNull();
+  });
+
+  it('estiliza o selo como no Figma e usa texto escuro em ATENÇÃO, só no percentual', async () => {
+    await montar([mercado, orc('o3', 'c3', 'Casa', 1000, 800), pets]);
+    const selo = (id: string) => getComputedStyle(q('orcamento-status', q(id)!)!);
+    const percentual = (id: string) => getComputedStyle(q('orcamento-percentual', q(id)!)!).color;
+    const ok = selo('orcamento-c1');
+    expect([ok.borderRadius, ok.paddingLeft, ok.paddingTop]).toEqual(['16px', '12px', '6px']);
+    expect(ok.color).toBe('rgb(46, 125, 50)');
+    expect(selo('orcamento-c3').color).toBe('rgb(122, 82, 0)');
+    expect(percentual('orcamento-c1')).toBe('rgb(46, 125, 50)');
+    expect(percentual('orcamento-c3')).toBe('rgb(122, 82, 0)');
+    expect(percentual('orcamento-c2')).toBe('rgb(198, 40, 40)');
+  });
+
+  it('aplica números tabulares nos valores e tipografia pequena em Editar e Excluir', async () => {
+    await montar([mercado]);
+    const item = q('orcamento-c1')!;
+    const valores = getComputedStyle(item.querySelector('.valores')!);
+    expect(valores.fontVariantNumeric).toContain('tabular-nums');
+    expect(valores.fontSize).toBe('12px');
+    const avatar = getComputedStyle(item.querySelector('.avatar')!);
+    expect([avatar.width, avatar.height]).toEqual(['28px', '28px']);
+    const editar = getComputedStyle(q('btn-editar-orcamento-c1', item)!);
+    expect(editar.fontSize).toBe('12px');
+    expect(editar.fontWeight).toBe('600');
+  });
+
+  it('mostra o mês na pílula (por extenso no desktop, abreviado no mobile) e mantém a troca de mês', async () => {
+    await montar([]);
+    const pilula = q('mes-atual')!;
+    expect(pilula.querySelector('.mes-curto')?.textContent?.trim()).toMatch(
+      /^[A-Z][a-zç]{2} \d{4}$/,
+    );
+    expect(pilula.querySelector('.mes-longo')?.textContent?.trim()).toMatch(
+      /^[A-ZÇ][a-zç]+ \d{4}$/,
+    );
+    expect(pilula.getAttribute('aria-label')).toMatch(/^[A-ZÇ][a-zç]+ \d{4}$/);
+    const estilo = getComputedStyle(pilula);
+    expect([estilo.fontSize, estilo.fontWeight, estilo.borderRadius]).toEqual([
+      '12px',
+      '500',
+      '16px',
+    ]);
+    expect(getComputedStyle(q('pagina-orcamentos')!.querySelector('h1')!).fontSize).toBe('26px');
+    const antes = pilula.textContent;
+    clicar('btn-mes-proximo');
+    await atualizar();
+    expect(q('mes-atual')?.textContent).not.toBe(antes);
+    http.expectOne((r) => r.url === base && r.params.get('mes') !== mesAtual).flush([]);
+  });
+
+  it('percentualInteiro arredonda nas bordas', () => {
+    const casos: [number, number][] = [
+      [0, 0],
+      [92.4, 92],
+      [92.5, 93],
+      [99.49, 99],
+      [99.5, 99],
+      [99.99, 99],
+      [100, 100],
+      [105.65, 106],
+    ];
+    for (const [entrada, esperado] of casos) {
+      expect(percentualInteiro(entrada), String(entrada)).toBe(esperado);
+    }
   });
 
   it('mostra o estado vazio e o erro com nova tentativa', async () => {

@@ -12,7 +12,14 @@
         >
           <mat-icon aria-hidden="true">chevron_left</mat-icon>
         </button>
-        <span class="rotulo-mes" role="status" data-testid="mes-atual">{{ rotuloMes() }}</span>
+        <span
+          class="rotulo-mes"
+          role="status"
+          [attr.aria-label]="rotuloMes()"
+          data-testid="mes-atual"
+          ><span class="mes-longo">{{ rotuloMes() }}</span
+          ><span class="mes-curto">{{ rotuloMesCurto() }}</span></span
+        >
         <button
           type="button"
           matIconButton
@@ -76,35 +83,17 @@
       @for (orcamento of ordenados(); track orcamento.id) {
         <li [attr.data-testid]="'orcamento-' + orcamento.categoria.id">
           <div class="linha-topo">
-            <h2 data-testid="orcamento-categoria">{{ orcamento.categoria.nome }}</h2>
-            <span
-              class="selo"
-              [class]="orcamento.status.toLowerCase()"
-              data-testid="orcamento-status"
-            >
-              {{ rotuloStatus(orcamento.status) }}
-            </span>
-            <span class="acoes" data-testid="orcamento-acoes">
-              <button
-                #botaoEditar
-                type="button"
-                matButton
-                [attr.aria-label]="'Editar orçamento de ' + orcamento.categoria.nome"
-                [attr.data-testid]="'btn-editar-orcamento-' + orcamento.categoria.id"
-                (click)="abrirEdicao(orcamento, botaoEditar)"
-              >
-                Editar
-              </button>
-              <button
-                #botaoExcluir
-                type="button"
-                matButton
-                [attr.aria-label]="'Excluir orçamento de ' + orcamento.categoria.nome"
-                [attr.data-testid]="'btn-excluir-orcamento-' + orcamento.categoria.id"
-                (click)="pedirExclusao(orcamento, botaoExcluir)"
-              >
-                Excluir
-              </button>
+            <div class="nome">
+              <span class="avatar" aria-hidden="true"></span>
+              <h2 data-testid="orcamento-categoria">{{ orcamento.categoria.nome }}</h2>
+            </div>
+            <span class="situacao" [class]="orcamento.status.toLowerCase()">
+              <span class="selo" data-testid="orcamento-status">
+                {{ rotuloStatus(orcamento.status) }}
+              </span>
+              <span class="percentual" data-testid="orcamento-percentual">
+                {{ percentualTexto(orcamento.percentual) }}
+              </span>
             </span>
           </div>
           <div
@@ -134,10 +123,29 @@
             <span data-testid="orcamento-gasto">{{ moeda(orcamento.gasto) }}</span>
             de
             <span data-testid="orcamento-limite">{{ moeda(orcamento.valorLimite) }}</span>
-            <span class="percentual" data-testid="orcamento-percentual">
-              {{ percentualTexto(orcamento.percentual) }}
-            </span>
           </p>
+          <span class="acoes" data-testid="orcamento-acoes">
+            <button
+              #botaoEditar
+              type="button"
+              matButton
+              [attr.aria-label]="'Editar orçamento de ' + orcamento.categoria.nome"
+              [attr.data-testid]="'btn-editar-orcamento-' + orcamento.categoria.id"
+              (click)="abrirEdicao(orcamento, botaoEditar)"
+            >
+              Editar
+            </button>
+            <button
+              #botaoExcluir
+              type="button"
+              matButton
+              [attr.aria-label]="'Excluir orçamento de ' + orcamento.categoria.nome"
+              [attr.data-testid]="'btn-excluir-orcamento-' + orcamento.categoria.id"
+              (click)="pedirExclusao(orcamento, botaoExcluir)"
+            >
+              Excluir
+            </button>
+          </span>
         </li>
       }
     </ul>
