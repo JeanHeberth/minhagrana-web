@@ -1,6 +1,6 @@
 :host {
   display: block;
-  width: 248px;
+  width: calc(248px + var(--safe-left));
   flex: none;
 }
 
@@ -12,7 +12,9 @@
   gap: 4px;
   height: 100vh;
   box-sizing: border-box;
-  padding: 24px 16px;
+  /* MG-184: o fundo branco vai até a borda; o conteúdo respeita notch, laterais e home indicator. */
+  padding: calc(24px + var(--safe-top)) 16px calc(24px + var(--safe-bottom))
+    calc(16px + var(--safe-left));
   background: #fff;
   border-right: 1px solid #e0e8e3;
 }

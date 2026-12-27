@@ -1,6 +1,16 @@
 @use '@angular/material' as mat;
 @use './styles_theme-colors' as tema;
 
+// Recuos da área segura (MG-184): notch, Dynamic Island, barra de status e home indicator.
+// Com `viewport-fit=cover` o WebView ocupa a tela toda; env() vale 0 px sem recorte (Android e web).
+// Todos os componentes usam estas variáveis em vez de repetir env().
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
 html {
   @include mat.theme(
     (
@@ -41,7 +51,10 @@ h3 {
 
 // Diálogo de lançamento (T07): tela cheia no celular, sem cantos arredondados.
 @media (max-width: 599.98px) {
+  // Tela cheia: o conteúdo respeita notch, home indicator e laterais (MG-184).
   .dialogo-lancamento .mat-mdc-dialog-surface {
+    box-sizing: border-box;
     border-radius: 0;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   }
 }

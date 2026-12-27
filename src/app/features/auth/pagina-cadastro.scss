@@ -13,7 +13,8 @@ main {
 .area-formulario {
   display: grid;
   place-items: center;
-  padding: 1rem;
+  padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right))
+    calc(1rem + var(--safe-bottom)) 1rem;
   min-inline-size: 0;
 }
 
@@ -133,7 +134,8 @@ p {
 // aparecer sem rolar o cartão (T02).
 @media (min-width: 840px) and (max-height: 800px) {
   .area-formulario {
-    padding: 0.5rem;
+    padding: calc(0.5rem + var(--safe-top)) calc(0.5rem + var(--safe-right))
+      calc(0.5rem + var(--safe-bottom)) 0.5rem;
   }
 
   .cartao {
@@ -163,7 +165,8 @@ p {
 
   .area-formulario {
     display: block;
-    padding: 4.5rem 1.5rem 1.5rem;
+    padding: calc(4.5rem + var(--safe-top)) calc(1.5rem + var(--safe-right))
+      calc(1.5rem + var(--safe-bottom)) calc(1.5rem + var(--safe-left));
   }
 
   .cartao {
