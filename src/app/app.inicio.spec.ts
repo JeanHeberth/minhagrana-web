@@ -8,7 +8,7 @@ import { AuthService } from './features/auth/auth-service';
 
 const sessaoAtiva = {
   provide: AuthService,
-  useValue: { sessao: () => ({ accessToken: 'token-sintetico' }) },
+  useValue: { sessao: () => ({ accessToken: 'token-sintetico' }), restaurando: () => false },
 };
 
 describe('MG-103: rota / com o App completo', () => {
