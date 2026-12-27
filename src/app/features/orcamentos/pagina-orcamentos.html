@@ -76,7 +76,10 @@
       @for (orcamento of ordenados(); track orcamento.id) {
         <li [attr.data-testid]="'orcamento-' + orcamento.categoria.id">
           <div class="linha-topo">
-            <h2 data-testid="orcamento-categoria">{{ orcamento.categoria.nome }}</h2>
+            <div class="nome">
+              <span class="avatar" aria-hidden="true">{{ inicial(orcamento.categoria.nome) }}</span>
+              <h2 data-testid="orcamento-categoria">{{ orcamento.categoria.nome }}</h2>
+            </div>
             <span class="situacao" [class]="orcamento.status.toLowerCase()">
               <span class="selo" data-testid="orcamento-status">
                 {{ rotuloStatus(orcamento.status) }}
@@ -84,28 +87,6 @@
               <span class="percentual" data-testid="orcamento-percentual">
                 {{ percentualTexto(orcamento.percentual) }}
               </span>
-            </span>
-            <span class="acoes" data-testid="orcamento-acoes">
-              <button
-                #botaoEditar
-                type="button"
-                matButton
-                [attr.aria-label]="'Editar orçamento de ' + orcamento.categoria.nome"
-                [attr.data-testid]="'btn-editar-orcamento-' + orcamento.categoria.id"
-                (click)="abrirEdicao(orcamento, botaoEditar)"
-              >
-                Editar
-              </button>
-              <button
-                #botaoExcluir
-                type="button"
-                matButton
-                [attr.aria-label]="'Excluir orçamento de ' + orcamento.categoria.nome"
-                [attr.data-testid]="'btn-excluir-orcamento-' + orcamento.categoria.id"
-                (click)="pedirExclusao(orcamento, botaoExcluir)"
-              >
-                Excluir
-              </button>
             </span>
           </div>
           <div
@@ -136,6 +117,28 @@
             de
             <span data-testid="orcamento-limite">{{ moeda(orcamento.valorLimite) }}</span>
           </p>
+          <span class="acoes" data-testid="orcamento-acoes">
+            <button
+              #botaoEditar
+              type="button"
+              matButton
+              [attr.aria-label]="'Editar orçamento de ' + orcamento.categoria.nome"
+              [attr.data-testid]="'btn-editar-orcamento-' + orcamento.categoria.id"
+              (click)="abrirEdicao(orcamento, botaoEditar)"
+            >
+              Editar
+            </button>
+            <button
+              #botaoExcluir
+              type="button"
+              matButton
+              [attr.aria-label]="'Excluir orçamento de ' + orcamento.categoria.nome"
+              [attr.data-testid]="'btn-excluir-orcamento-' + orcamento.categoria.id"
+              (click)="pedirExclusao(orcamento, botaoExcluir)"
+            >
+              Excluir
+            </button>
+          </span>
         </li>
       }
     </ul>

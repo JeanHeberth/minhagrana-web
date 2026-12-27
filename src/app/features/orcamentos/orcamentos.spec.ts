@@ -148,6 +148,19 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(estourado.querySelector('.situacao')?.classList).toContain('estourado');
   });
 
+  it('mostra o avatar com a inicial e mantém Editar e Excluir após os valores', async () => {
+    await montar([mercado]);
+    const item = q('orcamento-c1')!;
+    const avatar = item.querySelector('.avatar')!;
+    expect(avatar.textContent?.trim()).toBe('M');
+    expect(avatar.getAttribute('aria-hidden')).toBe('true');
+    expect(q('orcamento-categoria', item)?.textContent?.trim()).toBe('Mercado');
+    const filhos = Array.from(item.children).map((c) => c.className.split(' ')[0]);
+    expect(filhos).toEqual(['linha-topo', 'barra', 'valores', 'acoes']);
+    expect(q('btn-editar-orcamento-c1', item)).not.toBeNull();
+    expect(q('btn-excluir-orcamento-c1', item)).not.toBeNull();
+  });
+
   it('percentualInteiro arredonda nas bordas', () => {
     const casos: [number, number][] = [
       [0, 0],
