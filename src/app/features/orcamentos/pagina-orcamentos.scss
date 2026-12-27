@@ -88,11 +88,10 @@ p {
   margin-inline-start: auto;
 }
 
-.selo {
-  padding: 0.125rem 0.75rem;
-  border: 1px solid currentcolor;
-  border-radius: var(--mat-sys-corner-full);
-  font: var(--mat-sys-label-small);
+.situacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 
   &.ok {
     color: #0b6b4a;
@@ -105,6 +104,22 @@ p {
   &.estourado {
     color: var(--mat-sys-error);
   }
+}
+
+.selo {
+  padding: 0.125rem 0.75rem;
+  border: 1px solid currentcolor;
+  border-radius: var(--mat-sys-corner-full);
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.percentual {
+  font-family: Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .barra {
@@ -133,11 +148,6 @@ p {
   flex-wrap: wrap;
   gap: 0.25rem;
   color: var(--mat-sys-on-surface-variant);
-}
-
-.percentual {
-  margin-inline-start: auto;
-  font-weight: 500;
 }
 
 [data-testid='form-orcamento'] mat-card-content {

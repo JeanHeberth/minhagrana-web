@@ -77,12 +77,13 @@
         <li [attr.data-testid]="'orcamento-' + orcamento.categoria.id">
           <div class="linha-topo">
             <h2 data-testid="orcamento-categoria">{{ orcamento.categoria.nome }}</h2>
-            <span
-              class="selo"
-              [class]="orcamento.status.toLowerCase()"
-              data-testid="orcamento-status"
-            >
-              {{ rotuloStatus(orcamento.status) }}
+            <span class="situacao" [class]="orcamento.status.toLowerCase()">
+              <span class="selo" data-testid="orcamento-status">
+                {{ rotuloStatus(orcamento.status) }}
+              </span>
+              <span class="percentual" data-testid="orcamento-percentual">
+                {{ percentualTexto(orcamento.percentual) }}
+              </span>
             </span>
             <span class="acoes" data-testid="orcamento-acoes">
               <button
@@ -134,9 +135,6 @@
             <span data-testid="orcamento-gasto">{{ moeda(orcamento.gasto) }}</span>
             de
             <span data-testid="orcamento-limite">{{ moeda(orcamento.valorLimite) }}</span>
-            <span class="percentual" data-testid="orcamento-percentual">
-              {{ percentualTexto(orcamento.percentual) }}
-            </span>
           </p>
         </li>
       }

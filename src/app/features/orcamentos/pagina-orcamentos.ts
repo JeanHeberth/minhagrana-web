@@ -39,9 +39,9 @@ const MESES = [
 ];
 
 const ROTULO_STATUS: Record<StatusOrcamento, string> = {
-  OK: 'Dentro do limite',
-  ATENCAO: 'Atenção',
-  ESTOURADO: 'Estourado',
+  OK: 'OK',
+  ATENCAO: 'ATENÇÃO',
+  ESTOURADO: 'ESTOURADO',
 };
 
 const GRAVIDADE: Record<StatusOrcamento, number> = { ESTOURADO: 0, ATENCAO: 1, OK: 2 };
@@ -53,6 +53,14 @@ export function ordenarOrcamentos(lista: readonly Orcamento[]): Orcamento[] {
       GRAVIDADE[a.status] - GRAVIDADE[b.status] ||
       a.categoria.nome.localeCompare(b.categoria.nome, 'pt-BR', { sensitivity: 'base' }),
   );
+}
+
+/**
+ * Percentual arredondado ao inteiro mais próximo. De 99,5 a 99,99 mostra 99%, para não
+ * contradizer o status ATENÇÃO (só 100% ou mais é ESTOURADO).
+ */
+export function percentualInteiro(percentual: number): number {
+  return percentual >= 99.5 && percentual < 100 ? 99 : Math.round(percentual);
 }
 
 const dois = (n: number) => String(n).padStart(2, '0');
@@ -131,7 +139,7 @@ export class PaginaOrcamentos {
   }
 
   protected percentualTexto(percentual: number): string {
-    return `${percentual.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+    return `${percentualInteiro(percentual).toLocaleString('pt-BR')}%`;
   }
 
   protected carregar(): void {

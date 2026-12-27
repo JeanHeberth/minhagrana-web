@@ -9,7 +9,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { environment } from '../../../environments/environment';
 import { Orcamento } from './orcamentos-service';
-import { PaginaOrcamentos, ordenarOrcamentos } from './pagina-orcamentos';
+import { PaginaOrcamentos, ordenarOrcamentos, percentualInteiro } from './pagina-orcamentos';
 
 const raiz =
   new URL(environment.apiUrl, 'http://localhost').pathname === '/api'
@@ -118,7 +118,7 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(q('orcamento-gasto', q('orcamento-c1')!)?.textContent).toContain('500,00');
     expect(q('orcamento-limite', q('orcamento-c1')!)?.textContent).toContain('1.000,00');
     expect(q('orcamento-percentual', q('orcamento-c1')!)?.textContent).toContain('50%');
-    expect(q('orcamento-status', q('orcamento-c1')!)?.textContent).toContain('Dentro do limite');
+    expect(q('orcamento-status', q('orcamento-c1')!)?.textContent?.trim()).toBe('OK');
     const barra = q('orcamento-barra', q('orcamento-c1')!)!;
     expect(barra.getAttribute('role')).toBe('progressbar');
     expect(barra.getAttribute('aria-valuenow')).toBe('50');
@@ -128,13 +128,40 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(estourada.classList).toContain('estourado');
     expect(estourada.getAttribute('aria-valuenow')).toBe('100');
     expect(q('orcamento-percentual', q('orcamento-c2')!)?.textContent).toContain('125%');
-    expect(q('orcamento-status', q('orcamento-c2')!)?.textContent).toContain('Estourado');
+    expect(q('orcamento-status', q('orcamento-c2')!)?.textContent).toContain('ESTOURADO');
   });
 
   it('usa a cor de atenção entre 80% e 99,99%', async () => {
     await montar([orc('o3', 'c1', 'Mercado', 1000, 800)]);
     expect(q('orcamento-barra')?.classList).toContain('atencao');
-    expect(q('orcamento-status')?.textContent).toContain('Atenção');
+    expect(q('orcamento-status')?.textContent).toContain('ATENÇÃO');
+  });
+
+  it('arredonda o percentual ao inteiro e mostra 99% de 99,5 a 99,99 com status ATENÇÃO', async () => {
+    await montar([orc('o3', 'c1', 'Mercado', 10000, 9999), orc('o4', 'c2', 'Pets', 10000, 10565)]);
+    const quase = q('orcamento-c1')!;
+    expect(q('orcamento-percentual', quase)?.textContent?.trim()).toBe('99%');
+    expect(q('orcamento-status', quase)?.textContent?.trim()).toBe('ATENÇÃO');
+    expect(quase.querySelector('.situacao')?.classList).toContain('atencao');
+    const estourado = q('orcamento-c2')!;
+    expect(q('orcamento-percentual', estourado)?.textContent?.trim()).toBe('106%');
+    expect(estourado.querySelector('.situacao')?.classList).toContain('estourado');
+  });
+
+  it('percentualInteiro arredonda nas bordas', () => {
+    const casos: [number, number][] = [
+      [0, 0],
+      [92.4, 92],
+      [92.5, 93],
+      [99.49, 99],
+      [99.5, 99],
+      [99.99, 99],
+      [100, 100],
+      [105.65, 106],
+    ];
+    for (const [entrada, esperado] of casos) {
+      expect(percentualInteiro(entrada), String(entrada)).toBe(esperado);
+    }
   });
 
   it('mostra o estado vazio e o erro com nova tentativa', async () => {
