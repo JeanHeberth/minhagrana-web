@@ -161,6 +161,18 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(q('btn-excluir-orcamento-c1', item)).not.toBeNull();
   });
 
+  it('mostra o mês na pílula abreviada e mantém a troca de mês', async () => {
+    await montar([]);
+    const pilula = q('mes-atual')!;
+    expect(pilula.textContent?.trim()).toMatch(/^[A-Z][a-zç]{2} \d{4}$/);
+    expect(pilula.getAttribute('aria-label')).toMatch(/^[A-ZÇ][a-zç]+ \d{4}$/);
+    const antes = pilula.textContent;
+    clicar('btn-mes-proximo');
+    await atualizar();
+    expect(q('mes-atual')?.textContent).not.toBe(antes);
+    http.expectOne((r) => r.url === base && r.params.get('mes') !== mesAtual).flush([]);
+  });
+
   it('percentualInteiro arredonda nas bordas', () => {
     const casos: [number, number][] = [
       [0, 0],

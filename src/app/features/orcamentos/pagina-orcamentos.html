@@ -12,7 +12,13 @@
         >
           <mat-icon aria-hidden="true">chevron_left</mat-icon>
         </button>
-        <span class="rotulo-mes" role="status" data-testid="mes-atual">{{ rotuloMes() }}</span>
+        <span
+          class="rotulo-mes"
+          role="status"
+          [attr.aria-label]="rotuloMes()"
+          data-testid="mes-atual"
+          >{{ rotuloMesCurto() }}</span
+        >
         <button
           type="button"
           matIconButton

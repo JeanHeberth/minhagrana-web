@@ -38,6 +38,21 @@ const MESES = [
   'Dezembro',
 ];
 
+const MESES_CURTOS = [
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez',
+];
+
 const ROTULO_STATUS: Record<StatusOrcamento, string> = {
   OK: 'OK',
   ATENCAO: 'ATENÇÃO',
@@ -89,6 +104,8 @@ export class PaginaOrcamentos {
   /** Mês de 0 a 11. */
   protected readonly mes = signal(this.hoje.getMonth());
   protected readonly rotuloMes = computed(() => `${MESES[this.mes()]} ${this.ano()}`);
+  /** Rótulo curto da pílula do cabeçalho, ex.: "Jan 2027". */
+  protected readonly rotuloMesCurto = computed(() => `${MESES_CURTOS[this.mes()]} ${this.ano()}`);
   /** Mês consultado, no formato AAAA-MM da API. */
   protected readonly mesApi = computed(() => `${this.ano()}-${dois(this.mes() + 1)}`);
 
