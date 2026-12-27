@@ -10,6 +10,7 @@ import {
   switchMap,
   tap,
   timeout,
+  defer,
 } from 'rxjs';
 import { authUrl } from './auth-endpoints';
 
@@ -41,7 +42,10 @@ export class AuthService {
   // undefined representa uma recarga que ainda pode recuperar a sessão pelo cookie.
   private readonly estado = signal<SessaoAtiva | null | undefined>(undefined);
   private renovacao?: Observable<SessaoAtiva>;
+  private readonly emRestauracao = signal(false);
   readonly sessao = this.estado.asReadonly();
+  /** Verdadeiro enquanto a restauração da sessão (recarga/reabertura) aguarda a API (MG-193). */
+  readonly restaurando = this.emRestauracao.asReadonly();
 
   entrar(credenciais: Credenciais): Observable<SessaoAtiva> {
     return this.http.post<RespostaSessao>(`${authUrl}/login`, credenciais, opcoes).pipe(
@@ -80,22 +84,26 @@ export class AuthService {
   }
 
   private rotacionarToken(atual: SessaoAtiva | undefined): Observable<SessaoAtiva> {
-    this.renovacao ??= this.http
-      .post<RespostaSessao>(`${authUrl}/refresh`, corpoVazio, opcoes)
-      .pipe(
-        timeout(TEMPO_MAX_RESTAURACAO_MS),
-        map(({ accessToken }) => ({ id: atual?.id ?? Symbol(), accessToken })),
-        tap({
-          next: (sessao) => {
-            if (this.sessao() === atual) this.estado.set(sessao);
-          },
-          error: () => {
-            if (atual === undefined && this.sessao() === undefined) this.estado.set(null);
-          },
-        }),
-        finalize(() => (this.renovacao = undefined)),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+    this.renovacao ??= defer(() => {
+      if (atual === undefined) this.emRestauracao.set(true);
+      return this.http.post<RespostaSessao>(`${authUrl}/refresh`, corpoVazio, opcoes);
+    }).pipe(
+      timeout(TEMPO_MAX_RESTAURACAO_MS),
+      map(({ accessToken }) => ({ id: atual?.id ?? Symbol(), accessToken })),
+      tap({
+        next: (sessao) => {
+          if (this.sessao() === atual) this.estado.set(sessao);
+        },
+        error: () => {
+          if (atual === undefined && this.sessao() === undefined) this.estado.set(null);
+        },
+      }),
+      finalize(() => {
+        this.renovacao = undefined;
+        this.emRestauracao.set(false);
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
     return this.renovacao;
   }
 

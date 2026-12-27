@@ -141,6 +141,7 @@ ao Apple Developer Program (MG-185).
   `http://localhost`, o cookie com `Secure` não é mantido: o login funciona, mas a sessão não é restaurada ao reabrir o app.
   Por isso a API local sobe com `AUTH_COOKIE_SEGURO=false` (configuração existente; nenhum código muda e o `SameSite` não é relaxado).
 - **Timeout.** A restauração da sessão mantém o limite de 8 s (MG-182): com a API fora do ar o app mostra o login, não tela em branco.
+- **Indicador de restauração.** Enquanto a sessão é restaurada, o app mostra um spinner centralizado com "Carregando…" (`role="status"`) em vez de tela vazia (MG-193). Só aparece se a restauração passar de 200 ms e, uma vez visível, fica no mínimo 300 ms; some ao concluir, em falha/401 ou no timeout de 8 s. Não aparece em login nem em renovação de sessão ativa.
 - **Dispositivo físico.** Só documentado, fora do escopo: o `localhost` do aparelho não é o do Mac. Seria preciso o IP do Mac na rede
   no `apiUrl` e uma exceção de ATS para esse host, só no Debug.
 
