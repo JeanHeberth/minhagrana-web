@@ -83,7 +83,7 @@
         <li [attr.data-testid]="'orcamento-' + orcamento.categoria.id">
           <div class="linha-topo">
             <div class="nome">
-              <span class="avatar" aria-hidden="true">{{ inicial(orcamento.categoria.nome) }}</span>
+              <span class="avatar" aria-hidden="true"></span>
               <h2 data-testid="orcamento-categoria">{{ orcamento.categoria.nome }}</h2>
             </div>
             <span class="situacao" [class]="orcamento.status.toLowerCase()">

@@ -148,17 +148,30 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(estourado.querySelector('.situacao')?.classList).toContain('estourado');
   });
 
-  it('mostra o avatar com a inicial e mantém Editar e Excluir após os valores', async () => {
+  it('mostra o avatar decorativo sem letra e mantém Editar e Excluir após os valores', async () => {
     await montar([mercado]);
     const item = q('orcamento-c1')!;
     const avatar = item.querySelector('.avatar')!;
-    expect(avatar.textContent?.trim()).toBe('M');
+    expect(avatar.textContent?.trim()).toBe('');
     expect(avatar.getAttribute('aria-hidden')).toBe('true');
     expect(q('orcamento-categoria', item)?.textContent?.trim()).toBe('Mercado');
     const filhos = Array.from(item.children).map((c) => c.className.split(' ')[0]);
     expect(filhos).toEqual(['linha-topo', 'barra', 'valores', 'acoes']);
     expect(q('btn-editar-orcamento-c1', item)).not.toBeNull();
     expect(q('btn-excluir-orcamento-c1', item)).not.toBeNull();
+  });
+
+  it('aplica números tabulares nos valores e tipografia pequena em Editar e Excluir', async () => {
+    await montar([mercado]);
+    const item = q('orcamento-c1')!;
+    const valores = getComputedStyle(item.querySelector('.valores')!);
+    expect(valores.fontVariantNumeric).toContain('tabular-nums');
+    expect(valores.fontSize).toBe('12px');
+    const avatar = getComputedStyle(item.querySelector('.avatar')!);
+    expect([avatar.width, avatar.height]).toEqual(['28px', '28px']);
+    const editar = getComputedStyle(q('btn-editar-orcamento-c1', item)!);
+    expect(editar.fontSize).toBe('12px');
+    expect(editar.fontWeight).toBe('600');
   });
 
   it('mostra o mês na pílula abreviada e mantém a troca de mês', async () => {

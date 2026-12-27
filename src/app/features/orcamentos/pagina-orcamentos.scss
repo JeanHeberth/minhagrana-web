@@ -124,18 +124,24 @@ p {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: 50%;
   background: var(--orc-avatar);
-  color: var(--orc-ok);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 
+/* Editar e Excluir pequenos como no frame (MG-200): Inter SemiBold 12 px. No desktop a altura
+   do botão cai para 32 px (acima dos 24 px do WCAG 2.5.8); em 390 px volta a 40 px. */
 .acoes {
   grid-area: acoes;
   white-space: nowrap;
+
+  button {
+    --mat-button-text-label-text-size: 12px;
+    --mat-button-text-label-text-weight: 600;
+    --mat-button-text-container-height: 32px;
+    font-family: Inter, sans-serif;
+  }
 }
 
 .situacao {
@@ -213,6 +219,7 @@ p {
   font-family: Inter, sans-serif;
   font-size: 12px;
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 [data-testid='form-orcamento'] mat-card-content {
@@ -252,6 +259,10 @@ form {
   /* Folga no fim da lista para o botão flutuante não cobrir a última ação. */
   .lista {
     margin-block-end: 5rem;
+  }
+
+  .acoes button {
+    --mat-button-text-container-height: 40px;
   }
 
   .acoes-topo {
