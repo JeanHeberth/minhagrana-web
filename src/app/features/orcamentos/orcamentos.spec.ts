@@ -161,13 +161,17 @@ describe('MG-79 / T11 Orçamentos', () => {
     expect(q('btn-excluir-orcamento-c1', item)).not.toBeNull();
   });
 
-  it('estiliza o selo como no Figma e usa texto escuro em ATENÇÃO', async () => {
-    await montar([mercado, orc('o3', 'c3', 'Casa', 1000, 800)]);
+  it('estiliza o selo como no Figma e usa texto escuro em ATENÇÃO, só no percentual', async () => {
+    await montar([mercado, orc('o3', 'c3', 'Casa', 1000, 800), pets]);
     const selo = (id: string) => getComputedStyle(q('orcamento-status', q(id)!)!);
+    const percentual = (id: string) => getComputedStyle(q('orcamento-percentual', q(id)!)!).color;
     const ok = selo('orcamento-c1');
     expect([ok.borderRadius, ok.paddingLeft, ok.paddingTop]).toEqual(['16px', '12px', '6px']);
     expect(ok.color).toBe('rgb(46, 125, 50)');
     expect(selo('orcamento-c3').color).toBe('rgb(122, 82, 0)');
+    expect(percentual('orcamento-c1')).toBe('rgb(46, 125, 50)');
+    expect(percentual('orcamento-c3')).toBe('rgb(122, 82, 0)');
+    expect(percentual('orcamento-c2')).toBe('rgb(198, 40, 40)');
   });
 
   it('aplica números tabulares nos valores e tipografia pequena em Editar e Excluir', async () => {

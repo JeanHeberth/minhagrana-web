@@ -196,6 +196,12 @@ p {
   font-weight: 700;
 }
 
+/* Decisão do PO (RNF06, WCAG 2.2 AA): o percentual de ATENÇÃO usa o texto escuro;
+   barra e borda do selo mantêm D98A00. OK e ESTOURADO mantêm a cor do status. */
+.situacao.atencao .percentual {
+  color: var(--orc-atencao-texto);
+}
+
 .barra {
   grid-area: barra;
   overflow: hidden;
