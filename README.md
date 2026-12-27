@@ -25,6 +25,16 @@ No servidor da API, inclua em `AUTH_ORIGENS_PERMITIDAS` a origem exata do front
 `AUTH_ORIGENS_PERMITIDAS=http://localhost:4200`. Configure `AUTH_COOKIE_SEGURO=false`
 somente na homologação com HTTP via Tailscale.
 
+Essas variáveis são responsabilidade de quem opera o servidor. O front envia as
+requisições de auth com `withCredentials: true`; por isso a origem do front precisa
+estar exatamente em `AUTH_ORIGENS_PERMITIDAS`.
+
+Limitação conhecida: a API emite o cookie `refreshToken` com `SameSite=Strict`. Com o
+front em `http://localhost:4200` e a API em `http://100.83.72.100:9999`, os sites são
+diferentes (cross-site) e o navegador tende a descartar esse cookie. O login pode
+responder, mas a renovação da sessão (refresh) não funcionará até o PO decidir a
+abordagem (por exemplo, servir o front pelo mesmo host da API ou ajustar o cookie).
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
