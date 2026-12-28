@@ -1,6 +1,5 @@
 .dashboard,
-.blocos,
-.grafico {
+.blocos {
   display: grid;
   gap: 1rem;
 }
@@ -151,13 +150,21 @@ p {
   border-style: dashed;
 }
 
+/* Rosca (11 rem) e legenda (mín. 19 rem) lado a lado só quando o CARD comporta os dois; senão a legenda
+   passa para baixo e ocupa a largura toda (celular e tablet), sem depender da largura da tela. */
 .grafico {
-  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 1rem;
 
   svg {
-    inline-size: min(100%, 11rem);
+    flex: 0 0 min(100%, 11rem);
     margin-inline: auto;
+  }
+
+  .legenda {
+    flex: 1 1 19rem;
   }
 }
 
@@ -349,12 +356,10 @@ p {
     flex: 1;
     justify-content: space-between;
   }
+}
 
-  .grafico {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Dá o espaço da coluna de 56 px ao nome (o percentual segue alinhado à direita). */
+/* Legenda empilhada (celular e tablet, até ~850 px): dá o espaço da coluna de 56 px ao nome. */
+@media (max-width: 849px) {
   .legenda .percentual {
     min-inline-size: 0;
   }

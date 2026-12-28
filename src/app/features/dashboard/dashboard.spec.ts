@@ -232,6 +232,17 @@ describe('MG-87 / T05 Dashboard', () => {
     expect(css(nome).whiteSpace).toBe('normal');
   });
 
+  it('MG-211 rosca e legenda quebram de linha pela largura do card, não da tela (tablet)', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    // O jsdom não faz layout: confere as regras que empilham (a medida a 360-1920 px é no navegador).
+    const grafico = getComputedStyle(q('dashboard-grafico')!.querySelector('.grafico')!);
+    expect([grafico.display, grafico.flexWrap]).toEqual(['flex', 'wrap']);
+    expect(getComputedStyle(q('grafico-legenda')!).flex).toBe('1 1 304px');
+    expect(getComputedStyle(q('grafico-rosca')!).flex).toBe('0 0 min(100%, 176px)');
+  });
+
   it('lista os últimos lançamentos, marca pendente e sinaliza despesa', async () => {
     await montar();
     contas();
