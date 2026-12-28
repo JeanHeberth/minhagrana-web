@@ -191,6 +191,24 @@ describe('MG-87 / T05 Dashboard', () => {
     expect(texto('legenda-k1')).not.toContain('78,06');
   });
 
+  it('MG-210 a legenda mantém marcador de 12 px, percentual Bold tabular e não herda o padding dos últimos', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    const css = (e: Element | null | undefined) => getComputedStyle(e!);
+    const linha = q('legenda-k1')!;
+    const cor = css(linha.querySelector('.cor'));
+    // O jsdom não calcula a altura renderizada: confere as medidas definidas (12 px, círculo).
+    expect([cor.inlineSize, cor.blockSize, cor.borderRadius]).toEqual(['12px', '12px', '50%']);
+    const p = css(linha.querySelector('[data-testid="legenda-percentual"]'));
+    expect(p.fontWeight).toBe('700');
+    expect(p.textAlign).toBe('end');
+    expect(css(linha).fontVariantNumeric).toBe('tabular-nums');
+    expect(css(linha).gridTemplateColumns).toBe('auto minmax(0px, 1fr) auto auto');
+    expect(css(linha).paddingTop).not.toBe('9px');
+    expect(css(q('ultimo-l1')).paddingTop).toBe('9px');
+  });
+
   it('lista os últimos lançamentos, marca pendente e sinaliza despesa', async () => {
     await montar();
     contas();
