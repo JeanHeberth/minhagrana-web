@@ -59,12 +59,16 @@ h1 {
 
 h1 {
   margin: 0;
-  font: var(--mat-sys-headline-medium);
+  font:
+    700 1.625rem/2rem Inter,
+    sans-serif;
 }
 
 h2 {
   margin: 0;
-  font: var(--mat-sys-title-medium);
+  font:
+    600 1rem/1.5rem Inter,
+    sans-serif;
 }
 
 p {
@@ -142,6 +146,7 @@ p {
   inline-size: 100%;
   border-collapse: collapse;
   font: var(--mat-sys-body-medium);
+  font-variant-numeric: tabular-nums;
 
   th,
   td {
@@ -152,8 +157,24 @@ p {
   }
 
   thead th {
-    font: var(--mat-sys-label-medium);
+    font:
+      600 0.75rem/1rem Inter,
+      sans-serif;
     color: var(--rel-texto-secundario);
+  }
+
+  .cel-categoria {
+    font-weight: 500;
+  }
+
+  [data-testid='categoria-percentual'] {
+    font-weight: 600;
+    color: #0b3d2e;
+  }
+
+  tfoot th,
+  tfoot td {
+    font-weight: 700;
   }
 
   .num {
@@ -189,10 +210,6 @@ p {
 
 .despesa {
   color: var(--rel-despesa);
-}
-
-.total strong {
-  font: var(--mat-sys-title-medium);
 }
 
 .legenda-barras {
@@ -280,7 +297,7 @@ p {
       padding-inline: 0.25rem;
     }
 
-    /* Reserva a área do botão flutuante "+" (56 px + 16 px de margem) para ele não cobrir o Resultado. */
+    /* Espaço para o botão flutuante "+". */
     th:last-child,
     td:last-child {
       padding-inline-end: 4.5rem;
