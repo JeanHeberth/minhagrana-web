@@ -24,11 +24,11 @@ const MESES = [
   'Dezembro',
 ];
 
-/** Paleta da rosca: contraste mínimo de 3:1 contra o fundo claro e entre fatias vizinhas. */
+/** Paleta da rosca (relatórios e dashboard): cada cor tem ao menos 3:1 sobre o branco (WCAG 1.4.11); testada em relatorios.spec.ts. */
 export const CORES_ROSCA = [
   '#12805c',
   '#1a73e8',
-  '#f9a825',
+  '#b26a00',
   '#8e24aa',
   '#d84315',
   '#00838f',
