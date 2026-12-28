@@ -162,10 +162,6 @@ tfoot {
   white-space: nowrap;
 }
 
-tbody th {
-  overflow-wrap: anywhere;
-}
-
 .cel-categoria {
   font-weight: 500;
   display: flex;
@@ -250,9 +246,12 @@ li {
   background: var(--rel-despesa);
 }
 
-.tabela-evolucao th {
-  white-space: nowrap;
-  overflow-wrap: normal;
+.tabela-evolucao {
+  inline-size: 100%;
+
+  th {
+    white-space: nowrap;
+  }
 }
 
 .so-leitor {
@@ -294,18 +293,32 @@ li {
     padding-inline: 0.75rem;
   }
 
+  /* A tabela cabe no card sem rolagem interna; o botão flutuante "+" ganha folga abaixo do conteúdo. */
   .tabela-evolucao {
-    font-size: 0.8125rem;
+    font-size: 11px;
 
     th,
     td {
-      padding-inline: 0.25rem;
+      padding-inline: 1px;
     }
+  }
 
-    /* Espaço para o botão flutuante "+". */
-    th:last-child,
-    td:last-child {
-      padding-inline-end: 4.5rem;
+  .relatorios {
+    padding-block-end: 72px;
+  }
+
+  .bloco {
+    padding: 1rem;
+  }
+
+  /* A coluna do nome toma o espaço que sobra ao "Valor · %"; só uma palavra maior que ela quebra (último recurso). */
+  .tabela:not(.tabela-evolucao) tbody th {
+    inline-size: 100%;
+    max-inline-size: 0;
+    overflow-wrap: break-word;
+
+    .cel-categoria > :last-child {
+      min-inline-size: 0;
     }
   }
 

@@ -107,7 +107,7 @@ describe('Relatórios (T12)', () => {
     expect(q('linha-mes-2026-12')!.textContent).toContain('3.268,10');
   });
 
-  it('deixa o gráfico ocupar a largura do card, sem limite de ampliação, e mantém a tabela em rolagem própria (MG-202)', () => {
+  it('deixa o gráfico ocupar a largura do card, sem limite de ampliação, e a tabela de evolução cabe no card, sem rolagem horizontal interna (MG-205)', () => {
     const { fixture, q } = montar();
     reqCategorias().flush(categorias);
     reqEvolucao().flush(evolucao);
@@ -120,7 +120,7 @@ describe('Relatórios (T12)', () => {
     expect(grafico.querySelectorAll('.rotulo-mes').length).toBe(2);
     const tabela = q('tabela-evolucao')!;
     expect(tabela.classList).toContain('tabela-evolucao');
-    expect(tabela.parentElement!.classList).toContain('rolagem-tabela');
+    expect(tabela.closest('.rolagem')).toBeNull();
     expect(q('linha-mes-2026-12')!.querySelector('th')!.textContent!.trim()).toBe('12/2026');
   });
 
