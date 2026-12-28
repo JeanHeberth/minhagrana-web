@@ -166,9 +166,6 @@ p {
 .legenda,
 .ultimos,
 .alertas {
-  /* Cores de HU-16 (documento e card): Atenção #D98A00, Estourado #C62828. */
-  --cor-atencao: #d98a00;
-  --cor-estourado: #c62828;
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -178,54 +175,59 @@ p {
 
 .legenda li,
 .ultimos li {
-  font: var(--mat-sys-body-medium);
-}
-
-.legenda li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 0.5rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.cor {
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-  border-radius: 50%;
-}
-
-.percentual {
-  min-inline-size: 3.5rem;
-  text-align: end;
-  font-weight: 500;
-}
-
-.ultimos li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
-  padding-block: 0.25rem;
+
+  /* Figma T05: linha de 59 px (ícone de 40 px, respiro de 9 px e divisória de 1 px). */
+  padding-block: 0.5625rem;
 
   & + li {
     border-block-start: 1px solid var(--mg-bd);
-    padding-block-start: 0.5rem;
   }
+}
+
+.icone {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--mat-sys-surface-container-high);
+}
+
+.valor-data {
+  display: grid;
+  justify-items: end;
 }
 
 .ultimos .valor {
   font-weight: 600;
 }
 
-.nome,
-.descricao {
-  overflow-wrap: anywhere;
-}
-
+/* Descrição longa trunca com reticências, sem empurrar o valor (CA8). */
 .descricao {
   display: grid;
   min-inline-size: 0;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.texto,
+.subtitulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nome {
+  overflow-wrap: anywhere;
 }
 
 .alertas li {
@@ -241,39 +243,48 @@ p {
   gap: 0.5rem;
 }
 
-.selo {
-  padding: 0.125rem 0.75rem;
-  border: 1px solid currentcolor;
-  border-radius: var(--mat-sys-corner-full);
-  font: var(--mat-sys-label-small);
+/* Cores do guia visual por status; o texto de Atenção é escuro (7A5200) porque D98A00 sobre branco
+   não atinge o contraste AA. Rótulos iguais aos de Orçamentos. */
+.alertas li {
+  --cor-status: #2e7d32;
+  --cor-texto: #2e7d32;
 
-  /* Texto escuro para manter o contraste; a cor do card (#D98A00) fica na borda. */
   &.atencao {
-    border-color: var(--cor-atencao);
-    color: #7a5200;
+    --cor-status: #d98a00;
+    --cor-texto: #7a5200;
   }
 
   &.estourado {
-    border-color: var(--cor-estourado);
-    color: var(--cor-estourado);
+    --cor-status: #c62828;
+    --cor-texto: #c62828;
   }
+}
+
+.selo {
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--cor-status);
+  border-radius: 16px;
+  color: var(--cor-texto);
+  font: var(--mat-sys-label-small);
 }
 
 .barra {
   overflow: hidden;
-  block-size: 0.75rem;
-  border-radius: var(--mat-sys-corner-full);
+  block-size: 8px;
+  border-radius: 4px;
   background: var(--mat-sys-surface-container-highest);
 
   .preenchimento {
     block-size: 100%;
     border-radius: inherit;
-    background: var(--cor-atencao);
+    background: var(--cor-status);
   }
+}
 
-  &.estourado .preenchimento {
-    background: var(--cor-estourado);
-  }
+.alertas .percentual {
+  color: var(--cor-texto);
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .valores {
@@ -287,7 +298,7 @@ p {
   margin-inline-start: auto;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1099px) {
   .resumo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
