@@ -2,7 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
-import { PaginaRelatorios, montarBarras, montarFatias, rotuloMes } from './pagina-relatorios';
+import {
+  PaginaRelatorios,
+  montarBarras,
+  montarFatias,
+  percentualTexto,
+  rotuloMes,
+} from './pagina-relatorios';
 import { nomeArquivoCsv } from './relatorios-service';
 
 const raiz =
@@ -87,9 +93,9 @@ describe('Relatórios (T12)', () => {
 
     expect(q('grafico-rosca')).not.toBeNull();
     expect(qa('categoria-nome')[0].textContent).toContain('Mercado');
-    expect(qa('categoria-percentual')[0].textContent).toContain('66,67%');
+    expect(qa('categoria-percentual')[0].textContent).toContain('66,7%');
     expect(qa('categoria-valor')[1].textContent).toContain('100,00');
-    expect(q('categorias-total')!.textContent).toContain('300,00');
+    expect(q('categorias-total')).toBeNull();
     expect(q('grafico-evolucao')).not.toBeNull();
     expect(qa('barra-receitas').length).toBe(2);
     expect(q('linha-mes-2026-12')!.textContent).toContain('3.268,10');
@@ -196,6 +202,39 @@ describe('Relatórios (T12)', () => {
     marcas.forEach((m) => expect(m.classList).toContain('quadrado'));
   });
 
+  it('usa os títulos e a tipografia do Figma (MG-203 D5, D6)', () => {
+    const { fixture, el, q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    fixture.detectChanges();
+    expect(el.querySelector('h1')!.textContent).toBe('Relatórios');
+    expect(el.querySelector('#titulo-categorias')!.textContent!.trim()).toBe(
+      'Despesas por categoria',
+    );
+    expect(el.querySelector('#titulo-evolucao')!.textContent).toBe(
+      'Evolução de receitas e despesas',
+    );
+    q('aba-receita')!.querySelector('button')!.click();
+    reqCategorias().flush({ ...categorias, tipo: 'RECEITA' });
+    fixture.detectChanges();
+    expect(el.querySelector('#titulo-categorias')!.textContent!.trim()).toBe(
+      'Receitas por categoria',
+    );
+  });
+
+  it('termina a tabela por categoria com a linha Total e 100% (MG-203 D9)', () => {
+    const { fixture, q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    fixture.detectChanges();
+    const total = q('linha-total-categorias')!;
+    expect(total.closest('tfoot')).not.toBeNull();
+    const txt = total.textContent!.replace(/\s+/g, ' ');
+    expect(txt).toContain('Total');
+    expect(txt).toContain('300,00');
+    expect(txt).toContain('100%');
+  });
+
   it('exporta o CSV do período e baixa o arquivo', () => {
     const { nomes, restaurar } = espiarDownload();
     const { fixture, q } = montar();
@@ -260,8 +299,16 @@ describe('funções do relatório', () => {
     expect(montarBarras([])).toEqual([]);
   });
 
+  it('formata o percentual com uma casa em pt-BR (MG-203 D7)', () => {
+    expect(percentualTexto(35.36)).toBe('35,4%');
+    expect(percentualTexto(50)).toBe('50,0%');
+    expect(percentualTexto(5.54)).toBe('5,5%');
+  });
+
   it('formata rótulo do mês e nome do arquivo', () => {
-    expect(rotuloMes('2026-12')).toBe('12/26');
+    expect(rotuloMes('2026-08')).toBe('Ago');
+    expect(rotuloMes('2026-12')).toBe('Dez');
+    expect(rotuloMes('2027-01')).toBe('Jan');
     expect(nomeArquivoCsv('2027-01-01', '2027-01-31')).toBe('lancamentos-2027-01.csv');
     expect(nomeArquivoCsv('2027-01-15', '2027-02-10')).toBe(
       'lancamentos-2027-01-15_2027-02-10.csv',
