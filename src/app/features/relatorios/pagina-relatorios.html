@@ -115,8 +115,12 @@
             <thead>
               <tr>
                 <th scope="col">Categoria</th>
-                <th scope="col" class="num">Valor</th>
-                <th scope="col" class="num">%</th>
+                @if (celular()) {
+                  <th scope="col" class="num">Valor · %</th>
+                } @else {
+                  <th scope="col" class="num">Valor</th>
+                  <th scope="col" class="num">%</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -128,18 +132,34 @@
                       <span data-testid="categoria-nome">{{ fatia.categoria.nome }}</span>
                     </span>
                   </th>
-                  <td class="num" data-testid="categoria-valor">{{ moeda(fatia.valor) }}</td>
-                  <td class="num pct" data-testid="categoria-percentual">
-                    {{ percentualTexto(fatia.percentual) }}
-                  </td>
+                  @if (celular()) {
+                    <td class="num">
+                      <span data-testid="categoria-valor">{{ moeda(fatia.valor) }}</span> ·
+                      <span class="pct" data-testid="categoria-percentual">{{
+                        percentualTexto(fatia.percentual)
+                      }}</span>
+                    </td>
+                  } @else {
+                    <td class="num" data-testid="categoria-valor">{{ moeda(fatia.valor) }}</td>
+                    <td class="num pct" data-testid="categoria-percentual">
+                      {{ percentualTexto(fatia.percentual) }}
+                    </td>
+                  }
                 </tr>
               }
             </tbody>
             <tfoot>
               <tr class="linha-total" data-testid="linha-total-categorias">
                 <th scope="row">Total</th>
-                <td class="num" data-testid="total-valor">{{ moeda(c.total) }}</td>
-                <td class="num" data-testid="total-percentual">100%</td>
+                @if (celular()) {
+                  <td class="num">
+                    <span data-testid="total-valor">{{ moeda(c.total) }}</span> ·
+                    <span data-testid="total-percentual">100%</span>
+                  </td>
+                } @else {
+                  <td class="num" data-testid="total-valor">{{ moeda(c.total) }}</td>
+                  <td class="num" data-testid="total-percentual">100%</td>
+                }
               </tr>
             </tfoot>
           </table>

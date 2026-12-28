@@ -276,20 +276,19 @@ li {
 }
 
 @media (max-width: 600px) {
-  /* Mobile: o botão vira chip compacto na linha dos filtros (Figma 5-722). */
+  /* Mobile (Figma 5-722): De e Até lado a lado; o botão vira chip compacto na linha própria, abaixo dos campos. */
   .relatorios {
     grid-template-areas:
       'titulo titulo'
-      'filtros botao';
-    align-items: end;
+      'filtros filtros'
+      'botao botao';
 
     > .filtros {
-      grid-column: 1;
+      grid-column: 1 / -1;
     }
   }
 
   .btn-exportar {
-    grid-column: 2;
     min-inline-size: 0;
     block-size: 2rem;
     padding-inline: 0.75rem;

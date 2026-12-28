@@ -1,10 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { Component } from '@angular/core';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { BehaviorSubject } from 'rxjs';
 import { Shell } from './shell';
+
+@Component({ template: '' })
+class Vazio {}
 
 describe('Shell', () => {
   const estado = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
@@ -13,7 +17,12 @@ describe('Shell', () => {
     TestBed.configureTestingModule({
       imports: [Shell],
       providers: [
-        provideRouter([]),
+        provideRouter(
+          ['/', 'lancamentos', 'categorias', 'relatorios', 'perfil'].map((path) => ({
+            path: path === '/' ? '' : path,
+            component: Vazio,
+          })),
+        ),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: BreakpointObserver, useValue: { observe: () => estado } },
@@ -112,5 +121,30 @@ describe('Shell', () => {
     TestBed.tick();
     document.querySelector<HTMLButtonElement>('[data-testid="btn-sair"]')!.click();
     http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/logout'));
+  });
+
+  describe('MG-205 D19: item Mais ativo nas rotas que ele abre', () => {
+    async function irPara(rota: string) {
+      estado.next({ matches: true, breakpoints: {} });
+      const el = criar();
+      await TestBed.inject(Router).navigateByUrl(rota);
+      TestBed.tick();
+      return el.querySelector<HTMLElement>('[data-testid="nav-mais"]')!;
+    }
+
+    it.each(['/relatorios', '/categorias', '/perfil'])(
+      '%s: Mais ativo com aria-current',
+      async (rota) => {
+        const mais = await irPara(rota);
+        expect(mais.getAttribute('aria-current')).toBe('page');
+        expect(mais.classList).toContain('ativo');
+      },
+    );
+
+    it.each(['/', '/lancamentos'])('%s: Mais inativo, sem aria-current', async (rota) => {
+      const mais = await irPara(rota);
+      expect(mais.hasAttribute('aria-current')).toBe(false);
+      expect(mais.classList).not.toContain('ativo');
+    });
   });
 });
