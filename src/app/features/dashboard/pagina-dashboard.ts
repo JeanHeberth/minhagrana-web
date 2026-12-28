@@ -6,7 +6,8 @@ import { RouterLink } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
 import { formatarMoeda } from '../contas/moeda';
 import { ContasService } from '../contas/contas-service';
-import { StatusOrcamento } from '../orcamentos/orcamentos-service';
+import { ROTULO_STATUS, StatusOrcamento } from '../orcamentos/orcamentos-service';
+import { Lancamento } from '../lancamentos/lancamentos-service';
 import { Dashboard, DashboardService, DespesaPorCategoria } from './dashboard-service';
 
 const MESES = [
@@ -37,12 +38,6 @@ export const CORES_ROSCA = [
 ];
 
 const RAIO = 15.9155; // circunferência = 100, o dasharray vira percentual direto.
-
-const ROTULO_STATUS: Record<StatusOrcamento, string> = {
-  OK: 'Dentro do limite',
-  ATENCAO: 'Atenção',
-  ESTOURADO: 'Estourado',
-};
 
 export interface Fatia {
   categoria: { id: string; nome: string };
@@ -142,6 +137,11 @@ export class PaginaDashboard {
 
   protected larguraBarra(percentual: number): number {
     return Math.min(Math.max(percentual, 0), 100);
+  }
+
+  /** Subtítulo do último lançamento: categoria e conta (a categoria falta em transferências). */
+  protected subtitulo(l: Lancamento): string {
+    return [l.categoria?.nome, l.conta.nome].filter(Boolean).join(' · ');
   }
 
   protected dataCurta(data: string): string {

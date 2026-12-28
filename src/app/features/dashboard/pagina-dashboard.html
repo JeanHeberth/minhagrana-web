@@ -142,20 +142,18 @@
           <h2 id="titulo-alertas">Alertas de orçamento</h2>
           <ul class="alertas">
             @for (alerta of d.alertas; track alerta.id) {
-              <li [attr.data-testid]="'alerta-' + alerta.categoria.id">
+              <li
+                [class]="alerta.status.toLowerCase()"
+                [attr.data-testid]="'alerta-' + alerta.categoria.id"
+              >
                 <div class="linha-alerta">
                   <span data-testid="alerta-categoria">{{ alerta.categoria.nome }}</span>
-                  <span
-                    class="selo"
-                    [class]="alerta.status.toLowerCase()"
-                    data-testid="alerta-status"
-                  >
+                  <span class="selo" data-testid="alerta-status">
                     {{ rotuloStatus(alerta.status) }}
                   </span>
                 </div>
                 <div
                   class="barra"
-                  [class]="alerta.status.toLowerCase()"
                   role="progressbar"
                   [attr.aria-label]="'Gasto de ' + alerta.categoria.nome"
                   aria-valuemin="0"
@@ -195,20 +193,35 @@
             <ul class="ultimos">
               @for (l of d.ultimosLancamentos; track l.id) {
                 <li [attr.data-testid]="'ultimo-' + l.id">
-                  <span class="data" data-testid="ultimo-data">{{ dataCurta(l.data) }}</span>
-                  <span class="descricao">
-                    <span data-testid="ultimo-descricao">{{ l.descricao }}</span>
-                    @if (!l.pago) {
-                      <small data-testid="ultimo-pendente">Pendente</small>
-                    }
-                  </span>
                   <span
-                    class="valor"
-                    [class.receita]="l.tipo === 'RECEITA'"
-                    [class.despesa]="l.tipo === 'DESPESA'"
-                    data-testid="ultimo-valor"
+                    class="icone"
+                    [class]="l.tipo.toLowerCase()"
+                    aria-hidden="true"
+                    data-testid="ultimo-icone"
                   >
-                    {{ l.tipo === 'DESPESA' ? '-' : '' }}{{ moeda(l.valor) }}
+                    <mat-icon>{{ l.tipo === 'DESPESA' ? 'south_east' : 'north_east' }}</mat-icon>
+                  </span>
+                  <span class="descricao">
+                    <span class="titulo">
+                      <span class="texto" data-testid="ultimo-descricao">{{ l.descricao }}</span>
+                      @if (!l.pago) {
+                        <small data-testid="ultimo-pendente">Pendente</small>
+                      }
+                    </span>
+                    <small class="subtitulo" data-testid="ultimo-subtitulo">{{
+                      subtitulo(l)
+                    }}</small>
+                  </span>
+                  <span class="valor-data">
+                    <span
+                      class="valor"
+                      [class.receita]="l.tipo === 'RECEITA'"
+                      [class.despesa]="l.tipo === 'DESPESA'"
+                      data-testid="ultimo-valor"
+                    >
+                      {{ l.tipo === 'DESPESA' ? '-' : '+' }}{{ moeda(l.valor) }}
+                    </span>
+                    <span class="data" data-testid="ultimo-data">{{ dataCurta(l.data) }}</span>
                   </span>
                 </li>
               }

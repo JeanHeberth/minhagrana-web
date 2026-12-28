@@ -41,6 +41,7 @@ const completo = {
       data: `${mesAtual}-10`,
       pago: true,
       conta: { id: 'a1', nome: 'Nubank' },
+      categoria: { id: 'k1', nome: 'Mercado' },
     },
     {
       id: 'l2',
@@ -190,6 +191,24 @@ describe('MG-87 / T05 Dashboard', () => {
     expect(texto('legenda-k1')).not.toContain('78,06');
   });
 
+  it('MG-210 a legenda mantém marcador de 12 px, percentual Bold tabular e não herda o padding dos últimos', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    const css = (e: Element | null | undefined) => getComputedStyle(e!);
+    const linha = q('legenda-k1')!;
+    const cor = css(linha.querySelector('.cor'));
+    // O jsdom não calcula a altura renderizada: confere as medidas definidas (12 px, círculo).
+    expect([cor.inlineSize, cor.blockSize, cor.borderRadius]).toEqual(['12px', '12px', '50%']);
+    const p = css(linha.querySelector('[data-testid="legenda-percentual"]'));
+    expect(p.fontWeight).toBe('700');
+    expect(p.textAlign).toBe('end');
+    expect(css(linha).fontVariantNumeric).toBe('tabular-nums');
+    expect(css(linha).gridTemplateColumns).toBe('auto minmax(0px, 1fr) auto auto');
+    expect(css(linha).paddingTop).not.toBe('9px');
+    expect(css(q('ultimo-l1')).paddingTop).toBe('9px');
+  });
+
   it('lista os últimos lançamentos, marca pendente e sinaliza despesa', async () => {
     await montar();
     contas();
@@ -208,7 +227,7 @@ describe('MG-87 / T05 Dashboard', () => {
     contas();
     await responder(dash(mesAtual), completo);
     expect(texto('alerta-k1')).toContain('Mercado');
-    expect(texto('alerta-k1')).toContain('Atenção');
+    expect(texto('alerta-k1')).toContain('ATENÇÃO');
     expect(texto('alerta-k1')).toContain('90,09%');
   });
 
@@ -226,12 +245,13 @@ describe('MG-87 / T05 Dashboard', () => {
     };
     await responder(dash(mesAtual), { ...completo, alertas: [...completo.alertas, estourado] });
     const cor = (id: string, parte: string) =>
-      getComputedStyle(q(id)!.querySelector(parte)!).getPropertyValue('--cor-atencao');
+      getComputedStyle(q(id)!.querySelector(parte)!).getPropertyValue('--cor-status');
     expect(cor('alerta-k1', '.barra')).toBe('#d98a00');
-    expect(q('alerta-k1')?.querySelector('.barra')?.classList.contains('atencao')).toBe(true);
-    expect(q('alerta-k2')?.querySelector('.barra')?.classList.contains('estourado')).toBe(true);
+    expect(cor('alerta-k2', '.barra')).toBe('#c62828');
+    expect(q('alerta-k1')?.classList.contains('atencao')).toBe(true);
+    expect(q('alerta-k2')?.classList.contains('estourado')).toBe(true);
     expect(q('alerta-k2')?.querySelector('[data-testid="alerta-status"]')?.textContent).toContain(
-      'Estourado',
+      'ESTOURADO',
     );
     expect(texto('alerta-k2')).toContain('125%');
     expect(q('alerta-k2')?.querySelector('.barra')?.getAttribute('aria-valuenow')).toBe('100');
@@ -360,5 +380,77 @@ describe('MG-87 / T05 Dashboard', () => {
     const fatias = montarFatias(itens);
     expect(fatias[3].inicio).toBe(30);
     expect(fatias[8].cor).toBe(fatias[0].cor);
+  });
+
+  describe('MG-210 alertas e últimos lançamentos (Figma T05)', () => {
+    const alerta = (id: string, status: string, percentual: number) => ({
+      id: 'o' + id,
+      categoria: { id, nome: 'Cat ' + id },
+      mes: mesAtual,
+      valorLimite: 100,
+      gasto: percentual,
+      percentual,
+      status,
+    });
+
+    async function comTresStatus(): Promise<void> {
+      await montar();
+      contas();
+      await responder(dash(mesAtual), {
+        ...completo,
+        alertas: [alerta('a', 'OK', 40), alerta('b', 'ATENCAO', 90), alerta('c', 'ESTOURADO', 125)],
+      });
+    }
+    const parte = (id: string, sel: string) => q('alerta-' + id)!.querySelector<HTMLElement>(sel)!;
+    const css = (e: Element) => getComputedStyle(e);
+
+    it('CA4 usa os rótulos da tela de Orçamentos e não mostra "Dentro do limite"', async () => {
+      await comTresStatus();
+      const selo = (id: string) => parte(id, '[data-testid="alerta-status"]').textContent?.trim();
+      expect([selo('a'), selo('b'), selo('c')]).toEqual(['OK', 'ATENÇÃO', 'ESTOURADO']);
+      expect(el.textContent).not.toContain('Dentro do limite');
+    });
+
+    it('CA2 cada status usa a sua cor na barra e nenhum usa a de outro', async () => {
+      await comTresStatus();
+      const cor = (id: string) => css(parte(id, '.barra')).getPropertyValue('--cor-status');
+      expect([cor('a'), cor('b'), cor('c')]).toEqual(['#2e7d32', '#d98a00', '#c62828']);
+    });
+
+    it('CA3 o percentual usa a cor do status e o tom escuro 7A5200 em Atenção', async () => {
+      await comTresStatus();
+      const cor = (id: string) =>
+        css(parte(id, '[data-testid="alerta-percentual"]')).getPropertyValue('--cor-texto');
+      expect([cor('a'), cor('b'), cor('c')]).toEqual(['#2e7d32', '#7a5200', '#c62828']);
+      const p = css(parte('b', '[data-testid="alerta-percentual"]'));
+      expect(p.fontWeight).toBe('700');
+      expect(p.fontSize).toBe('14px');
+    });
+
+    it('CA1 a barra tem 8 px de altura e raio 4 px, com o preenchimento limitado a 100%', async () => {
+      await comTresStatus();
+      const barra = css(parte('c', '.barra'));
+      expect(barra.blockSize).toBe('8px');
+      expect(barra.borderRadius).toBe('4px');
+      expect(parte('c', '.preenchimento').style.inlineSize).toBe('100%');
+    });
+
+    it('CA5/CA7 mostra ícone decorativo, subtítulo com categoria e conta, e sinal + na receita', async () => {
+      await montar();
+      contas();
+      await responder(dash(mesAtual), completo);
+      const l1 = q('ultimo-l1')!;
+      expect(l1.querySelector('[data-testid="ultimo-icone"]')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
+      expect(texto('ultimo-l1')).toContain('Mercado · Nubank');
+      // Sem categoria no lançamento, o subtítulo traz só a conta.
+      expect(q('ultimo-l2')?.querySelector('[data-testid="ultimo-subtitulo"]')?.textContent).toBe(
+        'Nubank',
+      );
+      expect(q('ultimo-l2')?.querySelector('[data-testid="ultimo-valor"]')?.textContent).toContain(
+        '+',
+      );
+    });
   });
 });
