@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   PaginaRelatorios,
@@ -59,9 +61,13 @@ function espiarDownload() {
 describe('Relatórios (T12)', () => {
   let http: HttpTestingController;
 
-  function montar() {
+  function montar(celular = false) {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: BreakpointObserver, useValue: { observe: () => of({ matches: celular }) } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(PaginaRelatorios);
@@ -101,7 +107,7 @@ describe('Relatórios (T12)', () => {
     expect(q('linha-mes-2026-12')!.textContent).toContain('3.268,10');
   });
 
-  it('deixa o gráfico ocupar a largura do card, sem limite de ampliação, e mantém a tabela em rolagem própria (MG-202)', () => {
+  it('deixa o gráfico ocupar a largura do card, sem limite de ampliação, e a tabela de evolução rola dentro do card, nunca a página (MG-205 rodada 2)', () => {
     const { fixture, q } = montar();
     reqCategorias().flush(categorias);
     reqEvolucao().flush(evolucao);
@@ -114,7 +120,8 @@ describe('Relatórios (T12)', () => {
     expect(grafico.querySelectorAll('.rotulo-mes').length).toBe(2);
     const tabela = q('tabela-evolucao')!;
     expect(tabela.classList).toContain('tabela-evolucao');
-    expect(tabela.parentElement!.classList).toContain('rolagem-tabela');
+    // Na faixa estreita com menu lateral (601 a ~700 px) a rolagem fica no contêiner, não na página.
+    expect(tabela.parentElement!.classList).toContain('rolagem');
     expect(q('linha-mes-2026-12')!.querySelector('th')!.textContent!.trim()).toBe('12/2026');
   });
 
@@ -236,6 +243,35 @@ describe('Relatórios (T12)', () => {
     expect(txt).toContain('Total');
     expect(txt).toContain('300,00');
     expect(txt).toContain('100%');
+  });
+
+  it('MG-205 D18 celular: tabela por categoria com duas colunas, Categoria e Valor · %', () => {
+    const { fixture, q } = montar(true);
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    fixture.detectChanges();
+    const tabela = q('tabela-categorias')!;
+    const cab = Array.from(tabela.querySelectorAll('thead th')).map((th) => th.textContent!.trim());
+    expect(cab).toEqual(['Categoria', 'Valor · %']);
+    for (const linha of Array.from(tabela.querySelectorAll('tbody tr, tfoot tr'))) {
+      expect(linha.children.length).toBe(2);
+    }
+    const primeira = q('linha-categoria-k1')!.lastElementChild!;
+    expect(primeira.textContent!.replace(/\s+/g, ' ').trim()).toBe('R$ 200,00 · 66,7%');
+    const total = q('linha-total-categorias')!.lastElementChild!;
+    expect(total.textContent!.replace(/\s+/g, ' ').trim()).toBe('R$ 300,00 · 100%');
+  });
+
+  it('MG-205 D18 desktop: tabela por categoria mantém as três colunas', () => {
+    const { fixture, q } = montar(false);
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    fixture.detectChanges();
+    const cab = Array.from(q('tabela-categorias')!.querySelectorAll('thead th')).map((th) =>
+      th.textContent!.trim(),
+    );
+    expect(cab).toEqual(['Categoria', 'Valor', '%']);
+    expect(q('linha-categoria-k1')!.children.length).toBe(3);
   });
 
   it('exporta o CSV do período e baixa o arquivo', () => {

@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, DestroyRef, Signal, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { Subscription, finalize } from 'rxjs';
+import { Subscription, finalize, map } from 'rxjs';
 import { formatarMoeda } from '../contas/moeda';
 import { CORES_ROSCA } from '../dashboard/pagina-dashboard';
 import { DATA_MINIMA, dataMaxima } from '../lancamentos/dialogo-lancamento';
@@ -99,6 +100,14 @@ export class PaginaRelatorios {
   protected readonly minData = DATA_MINIMA;
   protected readonly maxData = dataMaxima();
   protected readonly raio = RAIO;
+
+  /** Até 600 px (mesmo corte da navegação inferior): a tabela por categoria usa "Valor · %". */
+  protected readonly celular = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 600px)')
+      .pipe(map((estado) => estado.matches)),
+    { initialValue: false },
+  );
 
   // Padrão do contrato: mês atual inteiro.
   protected readonly inicio = signal(
