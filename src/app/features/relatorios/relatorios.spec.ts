@@ -12,6 +12,7 @@ import {
   rotuloMes,
 } from './pagina-relatorios';
 import { nomeArquivoCsv } from './relatorios-service';
+import { CORES_ROSCA } from '../dashboard/pagina-dashboard';
 
 const raiz =
   new URL(environment.apiUrl, 'http://localhost').pathname === '/api'
@@ -352,5 +353,27 @@ describe('funções do relatório', () => {
     expect(nomeArquivoCsv('2027-01-15', '2027-02-10')).toBe(
       'lancamentos-2027-01-15_2027-02-10.csv',
     );
+  });
+});
+
+/** Luminância relativa (WCAG 2.2) de uma cor #rrggbb. */
+function luminancia(hex: string): number {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+describe('MG-206 contraste da paleta da rosca (WCAG 1.4.11, RNF06)', () => {
+  it.each(CORES_ROSCA.map((cor) => [cor]))(
+    'a fatia %s tem ao menos 3:1 sobre o fundo branco',
+    (cor) => {
+      const razao = 1.05 / (luminancia(cor) + 0.05);
+      expect(razao).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('mantém as cores todas distintas', () => {
+    expect(new Set(CORES_ROSCA).size).toBe(CORES_ROSCA.length);
   });
 });
