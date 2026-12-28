@@ -1,11 +1,11 @@
 .relatorios {
   /* Tokens do Figma T12, restritos a esta tela (não alteram o tema global). */
   --rel-texto: #1f2933;
-  --rel-texto-secundario: #5b6b64;
-  --rel-borda: #dfe5e2;
+  --rel-t2: #5b6b64;
+  --rel-bd: #dfe5e2;
   --rel-receita: #2e7d32;
   --rel-despesa: #c62828;
-  --rel-primaria: #12805c;
+  --rel-pri: #12805c;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -30,8 +30,8 @@
 .btn-exportar {
   grid-area: botao;
   justify-self: end;
-  --mat-button-outlined-label-text-color: var(--rel-primaria);
-  --mat-button-outlined-outline-color: var(--rel-primaria);
+  --mat-button-outlined-label-text-color: var(--rel-pri);
+  --mat-button-outlined-outline-color: var(--rel-pri);
   --mat-button-outlined-label-text-font: Inter, Roboto, sans-serif;
   --mat-button-outlined-label-text-size: 0.875rem;
   --mat-button-outlined-label-text-weight: 600;
@@ -51,26 +51,28 @@
 
 .cabecalho-bloco {
   justify-content: space-between;
-  justify-self: stretch;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
 }
 
 h1 {
   grid-area: titulo;
-  margin: 0;
   font:
     700 1.625rem/2rem Inter,
     sans-serif;
 }
 
 h2 {
-  margin: 0;
   font:
     600 1rem/1.5rem Inter,
     sans-serif;
 }
 
 p {
-  margin: 0;
   font: var(--mat-sys-body-medium);
 }
 
@@ -82,7 +84,7 @@ p {
   display: grid;
   gap: 0.25rem;
   font: var(--mat-sys-label-medium);
-  color: var(--rel-texto-secundario);
+  color: var(--rel-t2);
 
   input {
     min-block-size: 2.75rem;
@@ -104,10 +106,16 @@ p {
   gap: 0.75rem;
   min-inline-size: 0;
   padding: 1.25rem;
-  border: 1px solid var(--rel-borda);
+  border: 1px solid var(--rel-bd);
   border-radius: 0.75rem;
   background: var(--mat-sys-surface-container-lowest);
   justify-items: start;
+}
+
+.grafico,
+.rolagem,
+.cabecalho-bloco {
+  justify-self: stretch;
 }
 
 .grafico {
@@ -116,7 +124,6 @@ p {
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  justify-self: stretch;
 
   svg {
     flex: none;
@@ -137,7 +144,7 @@ p {
 th,
 td {
   padding: 0.375rem 0.5rem;
-  border-block-end: 1px solid var(--rel-borda);
+  border-block-end: 1px solid var(--rel-bd);
   font-weight: inherit;
   text-align: start;
 }
@@ -146,7 +153,7 @@ thead th {
   font:
     600 0.75rem/1rem Inter,
     sans-serif;
-  color: var(--rel-texto-secundario);
+  color: var(--rel-t2);
 }
 
 .pct {
@@ -169,6 +176,11 @@ tfoot {
 
 .nome {
   min-inline-size: 0;
+}
+
+/* Figma 5-607: linhas de 38 px na tabela de categorias; o celular volta a 32,5 px. */
+.tabela-categorias :is(th, td) {
+  padding-block: 8.75px;
 }
 
 .cor {
@@ -207,7 +219,6 @@ li,
 }
 
 .rolagem {
-  justify-self: stretch;
   overflow-x: auto;
 }
 
@@ -222,11 +233,14 @@ li,
   align-items: flex-end;
   justify-content: center;
   gap: 0.125rem;
-  block-size: 10.5rem;
+  block-size: 12.5rem;
 }
 
+/* Figma 5-607/5-722: barra de 22 px (17 px no celular) com topo de 4 px; encolhe quando o mês é estreito. */
 .barra {
-  flex: 0 1 0.875rem;
+  flex: 1 1 0;
+  max-inline-size: 22px;
+  border-radius: 4px 4px 0 0;
 }
 
 .rotulo-mes {
@@ -235,7 +249,7 @@ li,
   font:
     11px/1rem Inter,
     sans-serif;
-  color: var(--rel-texto-secundario);
+  color: var(--rel-t2);
 }
 
 .receitas {
@@ -297,8 +311,8 @@ li,
     padding-inline: 0.75rem;
   }
 
-  .bloco {
-    padding: 1rem;
+  .barra {
+    max-inline-size: 17px;
   }
 
   /* As duas tabelas cabem no card sem rolagem interna. */
@@ -307,7 +321,7 @@ li,
 
     th,
     td {
-      padding-inline: 1px;
+      padding: 0.375rem 1px;
     }
   }
 
