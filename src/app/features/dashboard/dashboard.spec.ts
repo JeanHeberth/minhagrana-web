@@ -237,6 +237,38 @@ describe('MG-87 / T05 Dashboard', () => {
     expect(q('alerta-k2')?.querySelector('.barra')?.getAttribute('aria-valuenow')).toBe('100');
   });
 
+  it('MG-209 mantém a ordem resumo, categorias, alertas e últimos no DOM', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    const ordem = [
+      'dashboard-resumo',
+      'dashboard-grafico',
+      'dashboard-alertas',
+      'dashboard-ultimos',
+    ].map((id) => q(id)!);
+    ordem.forEach((bloco) => expect(bloco).not.toBeNull());
+    for (let i = 1; i < ordem.length; i++) {
+      expect(
+        ordem[i - 1].compareDocumentPosition(ordem[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it('MG-209 sem alertas as categorias ocupam a largura total da linha', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), { ...completo, alertas: [] });
+    expect(q('dashboard-grafico')?.classList.contains('largura-total')).toBe(true);
+  });
+
+  it('MG-209 com alertas as categorias dividem a linha com eles', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    expect(q('dashboard-grafico')?.classList.contains('largura-total')).toBe(false);
+  });
+
   it('esconde o bloco de alertas quando não há orçamento em alerta', async () => {
     await montar();
     contas();
