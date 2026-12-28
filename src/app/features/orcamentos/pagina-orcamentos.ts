@@ -21,7 +21,7 @@ import { Observable, Subscription, finalize } from 'rxjs';
 import { Categoria, CategoriasService } from '../categorias/categorias-service';
 import { formatarMoeda, lerValorPositivo, mascararValorPositivo } from '../contas/moeda';
 import { DialogoExcluirOrcamento } from './dialogo-excluir-orcamento';
-import { Orcamento, OrcamentosService, StatusOrcamento } from './orcamentos-service';
+import { Orcamento, OrcamentosService, ROTULO_STATUS, StatusOrcamento } from './orcamentos-service';
 
 const MESES = [
   'Janeiro',
@@ -52,12 +52,6 @@ const MESES_CURTOS = [
   'Nov',
   'Dez',
 ];
-
-const ROTULO_STATUS: Record<StatusOrcamento, string> = {
-  OK: 'OK',
-  ATENCAO: 'ATENÇÃO',
-  ESTOURADO: 'ESTOURADO',
-};
 
 const GRAVIDADE: Record<StatusOrcamento, number> = { ESTOURADO: 0, ATENCAO: 1, OK: 2 };
 

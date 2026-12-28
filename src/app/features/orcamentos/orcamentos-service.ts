@@ -5,6 +5,13 @@ import { apiV1Url } from '../auth/auth-endpoints';
 
 export type StatusOrcamento = 'OK' | 'ATENCAO' | 'ESTOURADO';
 
+/** Rótulos do selo de status, iguais em Orçamentos e no Dashboard (o status não depende só da cor). */
+export const ROTULO_STATUS: Record<StatusOrcamento, string> = {
+  OK: 'OK',
+  ATENCAO: 'ATENÇÃO',
+  ESTOURADO: 'ESTOURADO',
+};
+
 export interface Orcamento {
   id: string;
   categoria: { id: string; nome: string };
