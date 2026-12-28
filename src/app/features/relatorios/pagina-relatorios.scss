@@ -282,10 +282,10 @@ li {
       'titulo titulo'
       'filtros botao';
     align-items: end;
-  }
 
-  .filtros {
-    grid-column: 1;
+    > .filtros {
+      grid-column: 1;
+    }
   }
 
   .btn-exportar {
