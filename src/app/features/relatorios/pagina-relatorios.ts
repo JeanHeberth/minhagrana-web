@@ -3,7 +3,6 @@ import { Component, DestroyRef, Signal, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatIconModule } from '@angular/material/icon';
 import { Subscription, finalize } from 'rxjs';
 import { formatarMoeda } from '../contas/moeda';
 import { CORES_ROSCA } from '../dashboard/pagina-dashboard';
@@ -79,7 +78,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.
 
 @Component({
   selector: 'app-pagina-relatorios',
-  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule],
+  imports: [MatButtonModule, MatButtonToggleModule],
   templateUrl: './pagina-relatorios.html',
   styleUrl: './pagina-relatorios.scss',
 })

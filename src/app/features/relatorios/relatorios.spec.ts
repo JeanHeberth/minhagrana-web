@@ -175,6 +175,27 @@ describe('Relatórios (T12)', () => {
     expect(q('erro-periodo')!.textContent).toContain('devem estar entre');
   });
 
+  it('exibe o Exportar CSV como botão secundário de contorno, sem ícone (MG-204 D3)', () => {
+    const { q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    const botao = q('btn-exportar-csv')!;
+    expect(botao.classList).toContain('mat-mdc-outlined-button');
+    expect(botao.classList).not.toContain('mat-mdc-unelevated-button');
+    expect(botao.querySelector('mat-icon')).toBeNull();
+    expect(botao.textContent!.trim()).toBe('Exportar CSV');
+  });
+
+  it('usa quadrados arredondados na legenda do gráfico de barras (MG-204 D15)', () => {
+    const { fixture, el } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    fixture.detectChanges();
+    const marcas = el.querySelectorAll('.legenda-barras .cor');
+    expect(marcas.length).toBe(2);
+    marcas.forEach((m) => expect(m.classList).toContain('quadrado'));
+  });
+
   it('exporta o CSV do período e baixa o arquivo', () => {
     const { nomes, restaurar } = espiarDownload();
     const { fixture, q } = montar();
