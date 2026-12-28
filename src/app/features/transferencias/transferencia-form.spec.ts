@@ -119,6 +119,14 @@ describe('MG-71 diálogo de transferência (T08)', () => {
     digitar('input-data-transferencia', '2027-01-08');
   }
 
+  it('MG-214 / CA1 o título do diálogo é Inter Bold 20 px (a cor var(--mg-texto) e a media query de 599 px não resolvem no jsdom)', () => {
+    const titulo = q('dialogo-transferencia')!.querySelector('h2')!;
+    const estilo = getComputedStyle(titulo);
+    expect(titulo.textContent).toContain('Transferir entre contas');
+    expect(estilo.fontSize).toBe('20px');
+    expect(estilo.fontWeight).toBe('700');
+  });
+
   it('MG-151 apresenta o cabeçalho e a sequência de campos do T08', () => {
     const dialogo = q('dialogo-transferencia')!;
     expect(dialogo.querySelector('h2')?.textContent?.trim()).toBe('Transferir entre contas');

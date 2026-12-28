@@ -16,8 +16,13 @@ form {
   justify-content: space-between;
   padding-inline-end: 1rem;
 
+  // Título Inter Bold 20 px na cor do texto principal (Figma T08, MG-214).
   h2 {
     flex: 1;
+    font:
+      700 1.25rem/1.75rem Inter,
+      sans-serif;
+    color: var(--mg-texto);
   }
 }
 
@@ -87,7 +92,13 @@ p {
     max-height: none;
   }
 
+  // Margem lateral de 16 px (campos de 358 px a 390 px, Figma T08 mobile).
+  .cabecalho h2 {
+    padding-inline: 1rem;
+  }
+
   mat-dialog-content {
+    --mat-dialog-with-actions-content-padding: 0.5rem 1rem 0;
     flex: 1;
     max-height: none;
     background: var(--mat-sys-background);
@@ -99,6 +110,8 @@ p {
     background: #fff;
 
     .confirmar {
+      // O Cancelar oculto ainda é irmão anterior: sem zerar, o Material soma 8 px à esquerda.
+      margin: 0;
       width: 100%;
       height: 3rem;
     }
