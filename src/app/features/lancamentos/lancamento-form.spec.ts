@@ -436,6 +436,14 @@ describe('MG-60 / MG-59 formulário de lançamento (T07)', () => {
     expect(campo.closest('mat-form-field')!.textContent).toContain('Observação (opcional)');
   });
 
+  it('MG-212 / CA1 o título do diálogo é Inter Bold 20 px (a cor var(--mg-texto) não resolve no jsdom)', () => {
+    const titulo = q('dialogo-lancamento')!.querySelector('h2')!;
+    const estilo = getComputedStyle(titulo);
+    expect(titulo.textContent).toContain('Novo lançamento');
+    expect(estilo.fontSize).toBe('20px');
+    expect(estilo.fontWeight).toBe('700');
+  });
+
   it('MG-142 / TS-022 Cancelar é botão contornado', () => {
     expect(q('btn-cancelar-lancamento')!.className).toContain('mat-mdc-outlined-button');
   });
