@@ -101,14 +101,17 @@ describe('Relatórios (T12)', () => {
     expect(q('linha-mes-2026-12')!.textContent).toContain('3.268,10');
   });
 
-  it('limita a largura do gráfico e mantém a tabela de evolução em rolagem própria (MG-173)', () => {
+  it('deixa o gráfico ocupar a largura do card, sem limite de ampliação, e mantém a tabela em rolagem própria (MG-202)', () => {
     const { fixture, q } = montar();
     reqCategorias().flush(categorias);
     reqEvolucao().flush(evolucao);
     fixture.detectChanges();
 
-    const svg = q('grafico-evolucao') as unknown as SVGElement;
-    expect(svg.style.maxInlineSize).toBe(`${evolucao.meses.length * 48 * 1.25}px`);
+    const grafico = q('grafico-evolucao') as HTMLElement;
+    expect(grafico.style.maxInlineSize).toBe('');
+    // Rótulos em HTML (tamanho fixo), não em SVG que cresce com a largura (MG-202 D-D).
+    expect(grafico.querySelector('svg')).toBeNull();
+    expect(grafico.querySelectorAll('.rotulo-mes').length).toBe(2);
     const tabela = q('tabela-evolucao')!;
     expect(tabela.classList).toContain('tabela-evolucao');
     expect(tabela.parentElement!.classList).toContain('rolagem-tabela');
@@ -293,9 +296,9 @@ describe('funções do relatório', () => {
 
   it('escala as barras pelo maior valor e zera meses sem movimento', () => {
     const b = montarBarras(evolucao.meses);
-    expect(b[0].receitas.altura).toBe(0);
-    expect(b[1].receitas.altura).toBeGreaterThan(b[1].despesas.altura);
-    expect(b[1].x).toBeGreaterThan(b[0].x);
+    expect(b[0].receitas).toBe(0);
+    expect(b[1].receitas).toBe(100);
+    expect(b[1].receitas).toBeGreaterThan(b[1].despesas);
     expect(montarBarras([])).toEqual([]);
   });
 
