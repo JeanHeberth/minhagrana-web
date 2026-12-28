@@ -3,12 +3,12 @@
     <h1>Relatórios</h1>
     <button
       type="button"
-      matButton="filled"
+      matButton="outlined"
+      class="btn-exportar"
       data-testid="btn-exportar-csv"
       [disabled]="!!erroPeriodo() || exportando()"
       (click)="exportar()"
     >
-      <mat-icon aria-hidden="true">download</mat-icon>
       {{ exportando() ? 'Exportando…' : 'Exportar CSV' }}
     </button>
   </header>
@@ -172,8 +172,8 @@
         <p data-testid="evolucao-vazio">Sem movimento nos últimos {{ meses() }} meses.</p>
       } @else {
         <ul class="legenda-barras" aria-hidden="true">
-          <li><span class="cor receitas"></span> Receitas</li>
-          <li><span class="cor despesas"></span> Despesas</li>
+          <li><span class="cor quadrado receitas"></span> Receitas</li>
+          <li><span class="cor quadrado despesas"></span> Despesas</li>
         </ul>
         <div class="rolagem">
           <svg
