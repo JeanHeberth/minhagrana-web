@@ -61,7 +61,7 @@
       Tentar novamente
     </button>
   } @else if (dados(); as d) {
-    <ul class="resumo" data-testid="dashboard-resumo">
+    <ul class="resumo" [style.--caracteres]="caracteresResumo()" data-testid="dashboard-resumo">
       <li data-testid="card-saldo-total">
         <span class="rotulo">Saldo total</span>
         <strong data-testid="valor-saldo-total">{{ moeda(d.saldoTotal) }}</strong>

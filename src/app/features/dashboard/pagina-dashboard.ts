@@ -97,6 +97,14 @@ export class PaginaDashboard {
   protected readonly fatias: Signal<Fatia[]> = computed(() =>
     montarFatias(this.dados()?.despesasPorCategoria ?? []),
   );
+  /** Tamanho do maior valor (com R$ e sinal) dos quatro cards; o CSS usa para a fonte caber sem quebrar. */
+  protected readonly caracteresResumo = computed(() => {
+    const d = this.dados();
+    if (!d) return 0;
+    return Math.max(
+      ...[d.saldoTotal, d.receitas, d.despesas, d.resultado].map((v) => this.moeda(v).length),
+    );
+  });
   protected readonly raio = RAIO;
   protected readonly semMovimento = computed(() => {
     const d = this.dados();

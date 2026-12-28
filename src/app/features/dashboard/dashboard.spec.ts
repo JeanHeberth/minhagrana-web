@@ -142,6 +142,24 @@ describe('MG-87 / T05 Dashboard', () => {
     expect(q('valor-resultado')?.classList.contains('despesa')).toBe(true);
   });
 
+  it('MG-208 informa ao CSS o tamanho do maior valor dos cards para a fonte não quebrar o número', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    const resumo = q('dashboard-resumo')!;
+    // "R$ 5.819,50" é o maior dos quatro valores (11 caracteres).
+    expect(resumo.style.getPropertyValue('--caracteres')).toBe('11');
+    expect(q('valor-receitas')?.textContent?.trim().length).toBeLessThanOrEqual(11);
+  });
+
+  it('MG-208 conta o sinal de menos e os seis dígitos no pior caso dos cards', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), { ...completo, saldoTotal: 123456.78, resultado: -123456.78 });
+    expect(texto('valor-resultado')).toBe('-R$ 123.456,78');
+    expect(q('dashboard-resumo')?.style.getPropertyValue('--caracteres')).toBe('14');
+  });
+
   it('MG-208 aplica tipografia, cores do guia e padding de 20 px (estilos do componente)', async () => {
     await montar();
     contas();
@@ -149,7 +167,7 @@ describe('MG-87 / T05 Dashboard', () => {
     const css = (e: Element | null | undefined) => getComputedStyle(e!);
     const valorCard = css(q('valor-receitas'));
     expect(valorCard.fontWeight).toBe('700');
-    expect(valorCard.fontSize).toBe('22px');
+    // O tamanho (máx. 22 px) usa unidades de container (cqi), que o jsdom não calcula: medido no navegador.
     expect(valorCard.fontVariantNumeric).toBe('tabular-nums');
     expect(css(el.querySelector('h1')).fontWeight).toBe('700');
     expect(css(el.querySelector('#titulo-alertas')).fontWeight).toBe('600');
