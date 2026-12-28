@@ -48,7 +48,9 @@
 
   <section class="bloco" aria-labelledby="titulo-categorias" data-testid="relatorio-categorias">
     <div class="cabecalho-bloco">
-      <h2 id="titulo-categorias">Por categoria</h2>
+      <h2 id="titulo-categorias">
+        {{ tipo() === 'DESPESA' ? 'Despesas' : 'Receitas' }} por categoria
+      </h2>
       <mat-button-toggle-group
         aria-label="Tipo"
         [value]="tipo()"
@@ -82,9 +84,6 @@
           Nenhuma {{ tipo() === 'DESPESA' ? 'despesa' : 'receita' }} paga no período.
         </p>
       } @else {
-        <p class="total" data-testid="categorias-total">
-          Total de {{ rotuloTipo() }}: <strong>{{ moeda(c.total) }}</strong>
-        </p>
         <div class="grafico">
           <svg
             viewBox="0 0 42 42"
@@ -133,6 +132,13 @@
                 </tr>
               }
             </tbody>
+            <tfoot>
+              <tr class="linha-total" data-testid="linha-total-categorias">
+                <th scope="row">Total</th>
+                <td class="num" data-testid="total-valor">{{ moeda(c.total) }}</td>
+                <td class="num" data-testid="total-percentual">100%</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       }
@@ -141,7 +147,7 @@
 
   <section class="bloco" aria-labelledby="titulo-evolucao" data-testid="relatorio-evolucao">
     <div class="cabecalho-bloco">
-      <h2 id="titulo-evolucao">Evolução mensal</h2>
+      <h2 id="titulo-evolucao">Evolução de receitas e despesas</h2>
       <mat-button-toggle-group
         aria-label="Quantidade de meses"
         [value]="meses()"

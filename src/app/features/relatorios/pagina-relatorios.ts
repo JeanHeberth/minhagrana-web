@@ -66,10 +66,29 @@ export function montarBarras(meses: readonly MesEvolucao[]): BarraMes[] {
   }));
 }
 
-/** "2026-12" vira "12/26". */
+const MESES_ABREVIADOS = [
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez',
+];
+
+/** "2026-12" vira "Dez". */
 export function rotuloMes(mes: string): string {
-  const [ano, m] = mes.split('-');
-  return `${m}/${ano.slice(2)}`;
+  return MESES_ABREVIADOS[Number(mes.split('-')[1]) - 1];
+}
+
+/** 35.36 vira "35,4%" (uma casa decimal, pt-BR). */
+export function percentualTexto(percentual: number): string {
+  return `${percentual.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 }
 
 const brData = (d: string) => d.split('-').reverse().join('/');
@@ -138,9 +157,7 @@ export class PaginaRelatorios {
     return formatarMoeda(valor);
   }
 
-  protected percentualTexto(percentual: number): string {
-    return `${percentual.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
-  }
+  protected readonly percentualTexto = percentualTexto;
 
   protected rotuloTipo(): string {
     return this.tipo() === 'DESPESA' ? 'despesas' : 'receitas';
