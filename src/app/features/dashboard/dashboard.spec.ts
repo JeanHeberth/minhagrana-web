@@ -118,6 +118,47 @@ describe('MG-87 / T05 Dashboard', () => {
     expect(texto('valor-resultado')).toContain('4.359,50');
   });
 
+  it('MG-208 usa os rótulos do Figma e o Resultado sem prefixo + nem verde', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    const rotulo = (id: string) => q(id)?.querySelector('.rotulo')?.textContent?.trim();
+    expect(rotulo('card-saldo-total')).toBe('Saldo total');
+    expect(rotulo('card-receitas')).toBe('Receitas do mês');
+    expect(rotulo('card-despesas')).toBe('Despesas do mês');
+    expect(rotulo('card-resultado')).toBe('Resultado do mês');
+    expect(el.querySelector('#titulo-alertas')?.textContent?.trim()).toBe('Alertas de orçamento');
+    const resultado = q('valor-resultado')!;
+    expect(resultado.textContent).not.toContain('+');
+    expect(resultado.classList.contains('receita')).toBe(false);
+    expect(resultado.classList.contains('despesa')).toBe(false);
+  });
+
+  it('MG-208 mostra o Resultado negativo com sinal de menos e a cor de despesa', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), { ...completo, resultado: -150 });
+    expect(texto('valor-resultado')).toContain('-');
+    expect(q('valor-resultado')?.classList.contains('despesa')).toBe(true);
+  });
+
+  it('MG-208 aplica tipografia, cores do guia e padding de 20 px (estilos do componente)', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    const css = (e: Element | null | undefined) => getComputedStyle(e!);
+    const valorCard = css(q('valor-receitas'));
+    expect(valorCard.fontWeight).toBe('700');
+    expect(valorCard.fontSize).toBe('22px');
+    expect(valorCard.fontVariantNumeric).toBe('tabular-nums');
+    expect(css(el.querySelector('h1')).fontWeight).toBe('700');
+    expect(css(el.querySelector('#titulo-alertas')).fontWeight).toBe('600');
+    expect(css(q('dashboard-alertas')).padding).toBe('20px');
+    expect(css(q('ultimo-l1')?.querySelector('[data-testid="ultimo-valor"]')).fontWeight).toBe(
+      '600',
+    );
+  });
+
   it('desenha a rosca com uma fatia por categoria e a legenda com valor e percentual', async () => {
     await montar();
     contas();
@@ -127,7 +168,8 @@ describe('MG-87 / T05 Dashboard', () => {
     expect(q('fatia-k2')?.getAttribute('stroke-dashoffset')).toBe('-53.06');
     expect(texto('legenda-k1')).toContain('Mercado');
     expect(texto('legenda-k1')).toContain('500,00');
-    expect(texto('legenda-k1')).toContain('78,06%');
+    expect(texto('legenda-k1')).toContain('78%');
+    expect(texto('legenda-k1')).not.toContain('78,06');
   });
 
   it('lista os últimos lançamentos, marca pendente e sinaliza despesa', async () => {

@@ -3,6 +3,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   max-inline-size: 64rem;
+  color: var(--mg-texto);
 }
 
 .topo,
@@ -30,12 +31,16 @@
 
 h1 {
   margin: 0;
-  font: var(--mat-sys-headline-medium);
+  font:
+    700 1.625rem/2rem Inter,
+    sans-serif;
 }
 
 h2 {
   margin: 0 0 0.75rem;
-  font: var(--mat-sys-title-medium);
+  font:
+    600 1rem/1.5rem Inter,
+    sans-serif;
 }
 
 p {
@@ -57,7 +62,7 @@ p {
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 1px solid var(--mg-bd);
   border-radius: var(--mat-sys-corner-medium);
   background: var(--mat-sys-surface-container-low);
 }
@@ -74,28 +79,31 @@ p {
     display: grid;
     gap: 0.25rem;
     padding: 0.75rem 1rem;
-    border: 1px solid var(--mat-sys-outline-variant);
+    border: 1px solid var(--mg-bd);
     border-radius: var(--mat-sys-corner-medium);
     background: var(--mat-sys-surface-container-lowest);
   }
 
   strong {
-    font: var(--mat-sys-title-large);
+    font:
+      700 1.375rem/1.75rem Inter,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
 }
 
 .rotulo {
   font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--mg-t2);
 }
 
 .receita {
-  color: #0b6b4a;
+  color: var(--mg-receita);
 }
 
 .despesa {
-  color: var(--mat-sys-error);
+  color: var(--mg-despesa);
 }
 
 .colunas {
@@ -106,15 +114,15 @@ p {
 
 .bloco {
   min-inline-size: 0;
-  padding: 1rem;
-  border: 1px solid var(--mat-sys-outline-variant);
+  padding: 1.25rem;
+  border: 1px solid var(--mg-bd);
   border-radius: var(--mat-sys-corner-medium);
   background: var(--mat-sys-surface-container-lowest);
 }
 
 .vazio {
   padding: 1rem;
-  border: 1px dashed var(--mat-sys-outline-variant);
+  border: 1px dashed var(--mg-bd);
   border-radius: var(--mat-sys-corner-medium);
 }
 
@@ -159,6 +167,7 @@ p {
   align-items: center;
   gap: 0.5rem;
   font: var(--mat-sys-body-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .cor {
@@ -186,23 +195,24 @@ p {
   font: var(--mat-sys-body-medium);
 
   & + li {
-    border-block-start: 1px solid var(--mat-sys-outline-variant);
+    border-block-start: 1px solid var(--mg-bd);
     padding-block-start: 0.5rem;
   }
 }
 
-.data {
-  color: var(--mat-sys-on-surface-variant);
+.ultimos .valor {
+  font-weight: 600;
+}
+
+.data,
+.descricao small {
+  color: var(--mg-t2);
 }
 
 .descricao {
   display: grid;
   min-inline-size: 0;
   overflow-wrap: anywhere;
-
-  small {
-    color: var(--mat-sys-on-surface-variant);
-  }
 }
 
 .alertas li {
@@ -255,9 +265,10 @@ p {
 
 .valores {
   display: flex;
+  font-variant-numeric: tabular-nums;
   flex-wrap: wrap;
   gap: 0.25rem;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--mg-t2);
 }
 
 .valores .percentual {

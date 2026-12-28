@@ -127,6 +127,11 @@ export class PaginaDashboard {
     return `${percentual.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
   }
 
+  /** Legenda da rosca: percentual inteiro (Figma T05); o arredondamento é só de exibição. */
+  protected percentualInteiro(percentual: number): string {
+    return `${percentual.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%`;
+  }
+
   protected larguraBarra(percentual: number): number {
     return Math.min(Math.max(percentual, 0), 100);
   }

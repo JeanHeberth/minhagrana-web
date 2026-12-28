@@ -67,15 +67,15 @@
         <strong data-testid="valor-saldo-total">{{ moeda(d.saldoTotal) }}</strong>
       </li>
       <li data-testid="card-receitas">
-        <span class="rotulo">Receitas</span>
+        <span class="rotulo">Receitas do mês</span>
         <strong class="receita" data-testid="valor-receitas">{{ moeda(d.receitas) }}</strong>
       </li>
       <li data-testid="card-despesas">
-        <span class="rotulo">Despesas</span>
+        <span class="rotulo">Despesas do mês</span>
         <strong class="despesa" data-testid="valor-despesas">{{ moeda(d.despesas) }}</strong>
       </li>
       <li data-testid="card-resultado">
-        <span class="rotulo">Resultado</span>
+        <span class="rotulo">Resultado do mês</span>
         <strong [class.despesa]="d.resultado < 0" data-testid="valor-resultado">
           {{ moeda(d.resultado) }}
         </strong>
@@ -84,7 +84,7 @@
 
     @if (d.alertas.length > 0) {
       <section class="bloco" aria-labelledby="titulo-alertas" data-testid="dashboard-alertas">
-        <h2 id="titulo-alertas">Orçamentos em alerta</h2>
+        <h2 id="titulo-alertas">Alertas de orçamento</h2>
         <ul class="alertas">
           @for (alerta of d.alertas; track alerta.id) {
             <li [attr.data-testid]="'alerta-' + alerta.categoria.id">
@@ -170,7 +170,7 @@
                     <span class="nome" data-testid="legenda-nome">{{ fatia.categoria.nome }}</span>
                     <span data-testid="legenda-valor">{{ moeda(fatia.valor) }}</span>
                     <span class="percentual" data-testid="legenda-percentual">
-                      {{ percentualTexto(fatia.percentual) }}
+                      {{ percentualInteiro(fatia.percentual) }}
                     </span>
                   </li>
                 }
@@ -195,6 +195,7 @@
                     }
                   </span>
                   <span
+                    class="valor"
                     [class.receita]="l.tipo === 'RECEITA'"
                     [class.despesa]="l.tipo === 'DESPESA'"
                     data-testid="ultimo-valor"
