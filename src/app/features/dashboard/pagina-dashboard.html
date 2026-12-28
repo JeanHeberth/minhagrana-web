@@ -82,62 +82,14 @@
       </li>
     </ul>
 
-    @if (d.alertas.length > 0) {
-      <section class="bloco" aria-labelledby="titulo-alertas" data-testid="dashboard-alertas">
-        <h2 id="titulo-alertas">Alertas de orçamento</h2>
-        <ul class="alertas">
-          @for (alerta of d.alertas; track alerta.id) {
-            <li [attr.data-testid]="'alerta-' + alerta.categoria.id">
-              <div class="linha-alerta">
-                <span data-testid="alerta-categoria">{{ alerta.categoria.nome }}</span>
-                <span
-                  class="selo"
-                  [class]="alerta.status.toLowerCase()"
-                  data-testid="alerta-status"
-                >
-                  {{ rotuloStatus(alerta.status) }}
-                </span>
-              </div>
-              <div
-                class="barra"
-                [class]="alerta.status.toLowerCase()"
-                role="progressbar"
-                [attr.aria-label]="'Gasto de ' + alerta.categoria.nome"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-valuenow]="larguraBarra(alerta.percentual)"
-                [attr.aria-valuetext]="
-                  moeda(alerta.gasto) +
-                  ' de ' +
-                  moeda(alerta.valorLimite) +
-                  ', ' +
-                  percentualTexto(alerta.percentual)
-                "
-              >
-                <div
-                  class="preenchimento"
-                  [style.inline-size.%]="larguraBarra(alerta.percentual)"
-                ></div>
-              </div>
-              <p class="valores">
-                {{ moeda(alerta.gasto) }} de {{ moeda(alerta.valorLimite) }}
-                <span class="percentual" data-testid="alerta-percentual">
-                  {{ percentualTexto(alerta.percentual) }}
-                </span>
-              </p>
-            </li>
-          }
-        </ul>
-      </section>
-    }
-
-    @if (semMovimento()) {
-      <p class="vazio" data-testid="dashboard-vazio">
-        Sem movimento em {{ rotuloMes() }}. Use “Lançamento” para registrar receitas e despesas.
-      </p>
-    } @else {
-      <div class="colunas">
-        <section class="bloco" aria-labelledby="titulo-categorias" data-testid="dashboard-grafico">
+    <div class="blocos">
+      @if (!semMovimento()) {
+        <section
+          class="bloco"
+          [class.largura-total]="d.alertas.length === 0"
+          aria-labelledby="titulo-categorias"
+          data-testid="dashboard-grafico"
+        >
           <h2 id="titulo-categorias">Despesas por categoria</h2>
           @if (fatias().length === 0) {
             <p data-testid="grafico-vazio">Nenhuma despesa paga neste mês.</p>
@@ -178,7 +130,63 @@
             </div>
           }
         </section>
+      }
 
+      @if (d.alertas.length > 0) {
+        <section
+          class="bloco"
+          [class.largura-total]="semMovimento()"
+          aria-labelledby="titulo-alertas"
+          data-testid="dashboard-alertas"
+        >
+          <h2 id="titulo-alertas">Alertas de orçamento</h2>
+          <ul class="alertas">
+            @for (alerta of d.alertas; track alerta.id) {
+              <li [attr.data-testid]="'alerta-' + alerta.categoria.id">
+                <div class="linha-alerta">
+                  <span data-testid="alerta-categoria">{{ alerta.categoria.nome }}</span>
+                  <span
+                    class="selo"
+                    [class]="alerta.status.toLowerCase()"
+                    data-testid="alerta-status"
+                  >
+                    {{ rotuloStatus(alerta.status) }}
+                  </span>
+                </div>
+                <div
+                  class="barra"
+                  [class]="alerta.status.toLowerCase()"
+                  role="progressbar"
+                  [attr.aria-label]="'Gasto de ' + alerta.categoria.nome"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="larguraBarra(alerta.percentual)"
+                  [attr.aria-valuetext]="
+                    moeda(alerta.gasto) +
+                    ' de ' +
+                    moeda(alerta.valorLimite) +
+                    ', ' +
+                    percentualTexto(alerta.percentual)
+                  "
+                >
+                  <div
+                    class="preenchimento"
+                    [style.inline-size.%]="larguraBarra(alerta.percentual)"
+                  ></div>
+                </div>
+                <p class="valores">
+                  {{ moeda(alerta.gasto) }} de {{ moeda(alerta.valorLimite) }}
+                  <span class="percentual" data-testid="alerta-percentual">
+                    {{ percentualTexto(alerta.percentual) }}
+                  </span>
+                </p>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (!semMovimento()) {
         <section class="bloco" aria-labelledby="titulo-ultimos" data-testid="dashboard-ultimos">
           <h2 id="titulo-ultimos">Últimos lançamentos</h2>
           @if (d.ultimosLancamentos.length === 0) {
@@ -207,7 +215,13 @@
             </ul>
           }
         </section>
-      </div>
+      }
+    </div>
+
+    @if (semMovimento()) {
+      <p class="vazio" data-testid="dashboard-vazio">
+        Sem movimento em {{ rotuloMes() }}. Use “Lançamento” para registrar receitas e despesas.
+      </p>
     }
   }
 </section>

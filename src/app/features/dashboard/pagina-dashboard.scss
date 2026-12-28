@@ -2,12 +2,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  max-inline-size: 64rem;
+  /* Largura útil do Figma T05 a 1440 px: 1128 px (MG-209). */
+  max-inline-size: 70.5rem;
   color: var(--mg-texto);
 }
 
 .topo,
-.acoes-topo {
+.acoes-topo,
+.sem-contas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -57,10 +59,6 @@ p {
 }
 
 .sem-contas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--mg-bd);
   border-radius: var(--mat-sys-corner-medium);
@@ -70,7 +68,9 @@ p {
 .resumo {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
+
+  /* Figma T05 a 1440 px: cards 270 x 82 px com espaço de 16 px (no celular, 12 px e 74 px). */
+  gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -78,7 +78,7 @@ p {
   li {
     display: grid;
     gap: 0.25rem;
-    padding: 0.75rem 1rem;
+    padding: 1rem;
     container-type: inline-size;
   }
 
@@ -112,10 +112,16 @@ p {
   color: var(--mg-despesa);
 }
 
-.colunas {
+/* Figma T05 a 1440 px: categorias 692 px ao lado dos alertas 420 px; últimos em largura total. */
+.blocos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 692fr) minmax(0, 420fr);
   gap: 1rem;
+
+  > .largura-total,
+  > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .resumo li,
@@ -144,7 +150,6 @@ p {
 
   svg {
     inline-size: 100%;
-    transform: none;
   }
 }
 
@@ -285,9 +290,16 @@ p {
 @media (max-width: 900px) {
   .resumo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+    gap: 0.75rem;
 
-  .colunas {
+    li {
+      padding-block: 0.75rem;
+    }
+  }
+}
+
+@media (max-width: 1199px) {
+  .blocos {
     grid-template-columns: minmax(0, 1fr);
   }
 }
