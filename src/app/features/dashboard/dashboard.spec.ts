@@ -203,10 +203,44 @@ describe('MG-87 / T05 Dashboard', () => {
     const p = css(linha.querySelector('[data-testid="legenda-percentual"]'));
     expect(p.fontWeight).toBe('700');
     expect(p.textAlign).toBe('end');
+    // Coluna do percentual de 56 px (3,5 rem) e padding 0 (CA11 do MG-211); a altura de 20 px por
+    // item vem do body-medium do tema, medida no navegador.
+    expect(p.minWidth).toBe('56px');
+    expect([css(linha).paddingTop, css(linha).paddingLeft]).toEqual(['0px', '0px']);
     expect(css(linha).fontVariantNumeric).toBe('tabular-nums');
     expect(css(linha).gridTemplateColumns).toBe('auto minmax(0px, 1fr) auto auto');
     expect(css(linha).paddingTop).not.toBe('9px');
     expect(css(q('ultimo-l1')).paddingTop).toBe('9px');
+  });
+
+  it('MG-211 a legenda não quebra palavra no meio, mantém valor e percentual em uma linha e expõe o nome completo', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    // O jsdom não resolve media queries nem mede texto: confere as regras que definem a quebra
+    // (as larguras a 360 e 390 px úteis são medidas no navegador).
+    const css = (e: Element | null | undefined) => getComputedStyle(e!);
+    const linha = q('legenda-k1')!;
+    const nome = linha.querySelector('[data-testid="legenda-nome"]')!;
+    expect(css(nome).overflowWrap).not.toBe('anywhere');
+    expect(css(nome).overflow).toBe('hidden');
+    expect(css(nome).textOverflow).toBe('ellipsis');
+    expect(nome.getAttribute('title')).toBe('Mercado');
+    expect(css(linha).paddingRight).toBe('0px');
+    // Valor e percentual não quebram (a linha é nowrap); só o nome volta a quebrar entre palavras.
+    expect(css(linha).whiteSpace).toBe('nowrap');
+    expect(css(nome).whiteSpace).toBe('normal');
+  });
+
+  it('MG-211 rosca e legenda quebram de linha pela largura do card, não da tela (tablet)', async () => {
+    await montar();
+    contas();
+    await responder(dash(mesAtual), completo);
+    // O jsdom não faz layout: confere as regras que empilham (a medida a 360-1920 px é no navegador).
+    const grafico = getComputedStyle(q('dashboard-grafico')!.querySelector('.grafico')!);
+    expect([grafico.display, grafico.flexWrap]).toEqual(['flex', 'wrap']);
+    expect(getComputedStyle(q('grafico-legenda')!).flex).toBe('1 1 304px');
+    expect(getComputedStyle(q('grafico-rosca')!).flex).toBe('0 0 min(100%, 176px)');
   });
 
   it('lista os últimos lançamentos, marca pendente e sinaliza despesa', async () => {

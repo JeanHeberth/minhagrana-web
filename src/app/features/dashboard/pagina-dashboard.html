@@ -119,7 +119,12 @@
                 @for (fatia of fatias(); track fatia.categoria.id) {
                   <li [attr.data-testid]="'legenda-' + fatia.categoria.id">
                     <span class="cor" [style.background]="fatia.cor" aria-hidden="true"></span>
-                    <span class="nome" data-testid="legenda-nome">{{ fatia.categoria.nome }}</span>
+                    <span
+                      class="nome"
+                      [attr.title]="fatia.categoria.nome"
+                      data-testid="legenda-nome"
+                      >{{ fatia.categoria.nome }}</span
+                    >
                     <span data-testid="legenda-valor">{{ moeda(fatia.valor) }}</span>
                     <span class="percentual" data-testid="legenda-percentual">
                       {{ percentualInteiro(fatia.percentual) }}

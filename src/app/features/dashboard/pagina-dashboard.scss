@@ -1,6 +1,5 @@
 .dashboard,
-.blocos,
-.grafico {
+.blocos {
   display: grid;
   gap: 1rem;
 }
@@ -85,9 +84,6 @@ p {
 
   /* Figma T05 a 1440 px: cards 270 x 82 px com espaço de 16 px (no celular, 12 px e 74 px). */
   gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 
   li {
     display: grid;
@@ -154,12 +150,21 @@ p {
   border-style: dashed;
 }
 
+/* Rosca (11 rem) e legenda (mín. 19 rem) lado a lado só quando o CARD comporta os dois; senão a legenda
+   passa para baixo e ocupa a largura toda (celular e tablet), sem depender da largura da tela. */
 .grafico {
-  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 1rem;
 
   svg {
-    inline-size: 100%;
+    flex: 0 0 min(100%, 11rem);
+    margin-inline: auto;
+  }
+
+  .legenda {
+    flex: 1 1 19rem;
   }
 }
 
@@ -185,7 +190,7 @@ p {
   gap: 0.5rem;
   font: var(--mat-sys-body-medium);
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .cor {
@@ -255,10 +260,16 @@ p {
 }
 
 .texto,
-.subtitulo {
+.subtitulo,
+.nome {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Nome: quebra só entre palavras; palavra única que não cabe vira reticências (nome completo no title). */
+.nome {
+  white-space: normal;
 }
 
 .linha-alerta {
@@ -345,23 +356,22 @@ p {
     flex: 1;
     justify-content: space-between;
   }
+}
 
-  .grafico {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+/* Legenda empilhada (celular e tablet, até ~850 px): dá o espaço da coluna de 56 px ao nome. */
+@media (max-width: 849px) {
+  .legenda .percentual {
+    min-inline-size: 0;
+  }
+}
 
-    svg {
-      max-inline-size: 11rem;
-    }
+/* Celular: título Inter Bold 20 px (Figma T05) e folga no fim da página para o botão flutuante "+". */
+@media (max-width: 599px) {
+  .dashboard {
+    padding-block-end: 72px;
+  }
 
-    .legenda {
-      justify-self: stretch;
-
-      /* O botão flutuante "+" do shell (56 px a 16 px da borda direita) pode ficar sobre
-         a legenda com a rolagem no início; a reserva à direita mantém os percentuais livres. */
-      li {
-        padding-inline-end: 4.5rem;
-      }
-    }
+  h1 {
+    font-size: 1.25rem;
   }
 }
