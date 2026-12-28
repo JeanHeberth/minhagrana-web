@@ -139,6 +139,7 @@ td {
   padding: 0.375rem 0.5rem;
   border-block-end: 1px solid var(--rel-borda);
   font-weight: inherit;
+  text-align: start;
 }
 
 thead th {
@@ -164,9 +165,10 @@ tfoot {
 
 .cel-categoria {
   font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+}
+
+.nome {
+  min-inline-size: 0;
 }
 
 .cor {
@@ -197,7 +199,8 @@ tfoot {
   font: var(--mat-sys-label-medium);
 }
 
-li {
+li,
+.cel-categoria {
   display: flex;
   align-items: center;
   gap: 0.375rem;
@@ -209,12 +212,9 @@ li {
 }
 
 .barras {
+  text-align: center;
   display: grid;
   grid-template-columns: repeat(var(--meses), minmax(2.25rem, 1fr));
-}
-
-.mes {
-  text-align: center;
 }
 
 .par {
@@ -248,10 +248,7 @@ li {
 
 .tabela-evolucao {
   inline-size: 100%;
-
-  th {
-    white-space: nowrap;
-  }
+  white-space: nowrap;
 }
 
 .so-leitor {
@@ -274,13 +271,21 @@ li {
   }
 }
 
+/* Com o menu lateral e o conteúdo estreito (601 a 699 px), o nome quebra em último recurso em vez de alargar a página. */
+@media (min-width: 601px) and (max-width: 699px) {
+  .tabela-categorias tbody th {
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (max-width: 600px) {
-  /* Mobile (Figma 5-722): De e Até lado a lado; o botão vira chip compacto na linha própria, abaixo dos campos. */
+  /* Mobile (Figma 5-722): De e Até lado a lado; o botão vira chip compacto na linha própria, abaixo dos campos. O botão flutuante "+" ganha folga abaixo do conteúdo. */
   .relatorios {
     grid-template-areas:
       'titulo titulo'
       'filtros filtros'
       'botao botao';
+    padding-block-end: 72px;
 
     > .filtros {
       grid-column: 1 / -1;
@@ -288,13 +293,16 @@ li {
   }
 
   .btn-exportar {
-    min-inline-size: 0;
     block-size: 2rem;
     padding-inline: 0.75rem;
   }
 
-  /* A tabela cabe no card sem rolagem interna; o botão flutuante "+" ganha folga abaixo do conteúdo. */
-  .tabela-evolucao {
+  .bloco {
+    padding: 1rem;
+  }
+
+  /* As duas tabelas cabem no card sem rolagem interna. */
+  .tabela {
     font-size: 11px;
 
     th,
@@ -303,22 +311,15 @@ li {
     }
   }
 
-  .relatorios {
-    padding-block-end: 72px;
-  }
+  /* Nomes de uma palavra (ex.: Telecomunicações) cabem inteiros em 360 px: o nome toma o espaço que sobra ao "Valor · %" (12 px); só uma palavra maior que ele quebra (último recurso). */
+  .tabela-categorias {
+    font-size: 0.75rem;
 
-  .bloco {
-    padding: 1rem;
-  }
-
-  /* A coluna do nome toma o espaço que sobra ao "Valor · %"; só uma palavra maior que ela quebra (último recurso). */
-  .tabela:not(.tabela-evolucao) tbody th {
-    inline-size: 100%;
-    max-inline-size: 0;
-    overflow-wrap: break-word;
-
-    .cel-categoria > :last-child {
-      min-inline-size: 0;
+    tbody th {
+      inline-size: 100%;
+      max-inline-size: 0;
+      font-size: 0.8125rem;
+      overflow-wrap: break-word;
     }
   }
 

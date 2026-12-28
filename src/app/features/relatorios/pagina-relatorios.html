@@ -108,7 +108,7 @@
               />
             }
           </svg>
-          <table class="tabela" data-testid="tabela-categorias">
+          <table class="tabela tabela-categorias" data-testid="tabela-categorias">
             <caption class="so-leitor">
               Valor e percentual por categoria
             </caption>
@@ -129,7 +129,9 @@
                   <th scope="row">
                     <span class="cel-categoria">
                       <span class="cor" [style.background]="fatia.cor" aria-hidden="true"></span>
-                      <span data-testid="categoria-nome">{{ fatia.categoria.nome }}</span>
+                      <span class="nome" data-testid="categoria-nome">{{
+                        fatia.categoria.nome
+                      }}</span>
                     </span>
                   </th>
                   @if (celular()) {
@@ -213,7 +215,7 @@
             data-testid="grafico-evolucao"
           >
             @for (b of barras(); track b.mes) {
-              <div class="mes" [attr.data-testid]="'barra-' + b.mes">
+              <div [attr.data-testid]="'barra-' + b.mes">
                 <div class="par">
                   <span
                     class="barra receitas"
@@ -231,31 +233,33 @@
             }
           </div>
         </div>
-        <table class="tabela tabela-evolucao" data-testid="tabela-evolucao">
-          <caption class="so-leitor">
-            Receitas, despesas e resultado por mês
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Mês</th>
-              <th scope="col" class="num">Receitas</th>
-              <th scope="col" class="num">Despesas</th>
-              <th scope="col" class="num">Resultado</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (m of e.meses; track m.mes) {
-              <tr [attr.data-testid]="'linha-mes-' + m.mes">
-                <th scope="row">{{ m.mes.slice(5) }}/{{ m.mes.slice(0, 4) }}</th>
-                <td class="num receita" data-testid="mes-receitas">{{ moeda(m.receitas) }}</td>
-                <td class="num despesa" data-testid="mes-despesas">{{ moeda(m.despesas) }}</td>
-                <td class="num" [class.despesa]="m.resultado < 0" data-testid="mes-resultado">
-                  {{ moeda(m.resultado) }}
-                </td>
+        <div class="rolagem">
+          <table class="tabela tabela-evolucao" data-testid="tabela-evolucao">
+            <caption class="so-leitor">
+              Receitas, despesas e resultado por mês
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Mês</th>
+                <th scope="col" class="num">Receitas</th>
+                <th scope="col" class="num">Despesas</th>
+                <th scope="col" class="num">Resultado</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (m of e.meses; track m.mes) {
+                <tr [attr.data-testid]="'linha-mes-' + m.mes">
+                  <th scope="row">{{ m.mes.slice(5) }}/{{ m.mes.slice(0, 4) }}</th>
+                  <td class="num receita" data-testid="mes-receitas">{{ moeda(m.receitas) }}</td>
+                  <td class="num despesa" data-testid="mes-despesas">{{ moeda(m.despesas) }}</td>
+                  <td class="num" [class.despesa]="m.resultado < 0" data-testid="mes-resultado">
+                    {{ moeda(m.resultado) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     }
   </section>

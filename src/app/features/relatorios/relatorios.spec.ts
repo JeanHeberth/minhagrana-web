@@ -107,7 +107,7 @@ describe('Relatórios (T12)', () => {
     expect(q('linha-mes-2026-12')!.textContent).toContain('3.268,10');
   });
 
-  it('deixa o gráfico ocupar a largura do card, sem limite de ampliação, e a tabela de evolução cabe no card, sem rolagem horizontal interna (MG-205)', () => {
+  it('deixa o gráfico ocupar a largura do card, sem limite de ampliação, e a tabela de evolução rola dentro do card, nunca a página (MG-205 rodada 2)', () => {
     const { fixture, q } = montar();
     reqCategorias().flush(categorias);
     reqEvolucao().flush(evolucao);
@@ -120,7 +120,8 @@ describe('Relatórios (T12)', () => {
     expect(grafico.querySelectorAll('.rotulo-mes').length).toBe(2);
     const tabela = q('tabela-evolucao')!;
     expect(tabela.classList).toContain('tabela-evolucao');
-    expect(tabela.closest('.rolagem')).toBeNull();
+    // Na faixa estreita com menu lateral (601 a ~700 px) a rolagem fica no contêiner, não na página.
+    expect(tabela.parentElement!.classList).toContain('rolagem');
     expect(q('linha-mes-2026-12')!.querySelector('th')!.textContent!.trim()).toBe('12/2026');
   });
 
