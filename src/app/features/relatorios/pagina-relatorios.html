@@ -87,14 +87,17 @@
         <div class="grafico">
           <svg
             viewBox="0 0 42 42"
+            width="176"
+            height="176"
             role="img"
             [attr.aria-label]="'Gráfico de rosca com as ' + rotuloTipo() + ' pagas por categoria'"
             data-testid="grafico-rosca"
           >
-            <circle class="trilho" cx="21" cy="21" [attr.r]="raio" />
+            <circle class="trilho" cx="21" cy="21" [attr.r]="raio" fill="none" stroke-width="6" />
             @for (fatia of fatias(); track fatia.categoria.id) {
               <circle
-                class="fatia"
+                fill="none"
+                stroke-width="6"
                 cx="21"
                 cy="21"
                 [attr.r]="raio"
@@ -126,7 +129,7 @@
                     </span>
                   </th>
                   <td class="num" data-testid="categoria-valor">{{ moeda(fatia.valor) }}</td>
-                  <td class="num" data-testid="categoria-percentual">
+                  <td class="num pct" data-testid="categoria-percentual">
                     {{ percentualTexto(fatia.percentual) }}
                   </td>
                 </tr>
@@ -182,39 +185,31 @@
           <li><span class="cor quadrado despesas"></span> Despesas</li>
         </ul>
         <div class="rolagem">
-          <svg
+          <div
             class="barras"
-            [attr.viewBox]="'0 0 ' + larguraGrafico() + ' ' + alturaGrafico"
-            [style.min-inline-size.rem]="barras().length * 3"
-            [style.max-inline-size.px]="larguraGrafico() * escalaGrafico"
+            [style.--meses]="barras().length"
             role="img"
             aria-label="Gráfico de barras com receitas e despesas por mês"
             data-testid="grafico-evolucao"
           >
             @for (b of barras(); track b.mes) {
-              <g [attr.data-testid]="'barra-' + b.mes">
-                <rect
-                  class="receitas"
-                  [attr.x]="b.x + 6"
-                  [attr.y]="b.receitas.y"
-                  width="16"
-                  [attr.height]="b.receitas.altura"
-                  data-testid="barra-receitas"
-                />
-                <rect
-                  class="despesas"
-                  [attr.x]="b.x + 26"
-                  [attr.y]="b.despesas.y"
-                  width="16"
-                  [attr.height]="b.despesas.altura"
-                  data-testid="barra-despesas"
-                />
-                <text [attr.x]="b.x + 24" [attr.y]="yRotulo" text-anchor="middle">
-                  {{ b.rotulo }}
-                </text>
-              </g>
+              <div class="mes" [attr.data-testid]="'barra-' + b.mes">
+                <div class="par">
+                  <span
+                    class="barra receitas"
+                    [style.block-size.%]="b.receitas"
+                    data-testid="barra-receitas"
+                  ></span>
+                  <span
+                    class="barra despesas"
+                    [style.block-size.%]="b.despesas"
+                    data-testid="barra-despesas"
+                  ></span>
+                </div>
+                <span class="rotulo-mes">{{ b.rotulo }}</span>
+              </div>
             }
-          </svg>
+          </div>
         </div>
         <div class="rolagem rolagem-tabela">
           <table class="tabela tabela-evolucao" data-testid="tabela-evolucao">
