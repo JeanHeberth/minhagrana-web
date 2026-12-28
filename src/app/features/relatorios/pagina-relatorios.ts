@@ -18,10 +18,6 @@ import {
 } from './relatorios-service';
 
 const RAIO = 15.9155; // circunferência = 100, o dasharray vira percentual direto.
-const LARGURA_MES = 48;
-const ALTURA_GRAFICO = 200;
-const ALTURA_ROTULOS = 26;
-const TOPO = 8;
 
 export interface Fatia extends ItemRelatorioCategoria {
   cor: string;
@@ -32,9 +28,9 @@ export interface Fatia extends ItemRelatorioCategoria {
 export interface BarraMes {
   mes: string;
   rotulo: string;
-  x: number;
-  receitas: { y: number; altura: number };
-  despesas: { y: number; altura: number };
+  /** Altura da barra em % da área do gráfico (0 a 100). */
+  receitas: number;
+  despesas: number;
 }
 
 /** Converte os itens da API em fatias da rosca, na ordem recebida. */
@@ -47,18 +43,13 @@ export function montarFatias(itens: readonly ItemRelatorioCategoria[]): Fatia[] 
   });
 }
 
-/** Posiciona as barras de receitas e despesas de cada mês numa escala comum. */
+/** Dimensiona as barras de receitas e despesas de cada mês numa escala comum, em %. */
 export function montarBarras(meses: readonly MesEvolucao[]): BarraMes[] {
   const maximo = Math.max(0, ...meses.flatMap((m) => [m.receitas, m.despesas]));
-  const util = ALTURA_GRAFICO - ALTURA_ROTULOS - TOPO;
-  const medida = (valor: number) => {
-    const altura = maximo > 0 ? (valor / maximo) * util : 0;
-    return { y: TOPO + util - altura, altura };
-  };
-  return meses.map((m, i) => ({
+  const medida = (valor: number) => (maximo > 0 ? (valor / maximo) * 100 : 0);
+  return meses.map((m) => ({
     mes: m.mes,
     rotulo: rotuloMes(m.mes),
-    x: i * LARGURA_MES,
     receitas: medida(m.receitas),
     despesas: medida(m.despesas),
   }));
@@ -108,9 +99,6 @@ export class PaginaRelatorios {
   protected readonly minData = DATA_MINIMA;
   protected readonly maxData = dataMaxima();
   protected readonly raio = RAIO;
-  protected readonly larguraMes = LARGURA_MES;
-  protected readonly alturaGrafico = ALTURA_GRAFICO;
-  protected readonly yRotulo = ALTURA_GRAFICO - 8;
 
   // Padrão do contrato: mês atual inteiro.
   protected readonly inicio = signal(
@@ -139,7 +127,6 @@ export class PaginaRelatorios {
 
   protected readonly fatias = computed(() => montarFatias(this.categorias()?.itens ?? []));
   protected readonly barras = computed(() => montarBarras(this.evolucao()?.meses ?? []));
-  protected readonly larguraGrafico = computed(() => this.barras().length * LARGURA_MES);
   protected readonly evolucaoVazia = computed(() => {
     const e = this.evolucao();
     return !!e && e.meses.every((m) => m.receitas === 0 && m.despesas === 0);

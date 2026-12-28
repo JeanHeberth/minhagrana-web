@@ -12,6 +12,7 @@
   grid-template-areas:
     'titulo botao'
     'filtros filtros';
+  align-items: start;
   gap: 1rem;
   max-inline-size: 64rem;
   color: var(--rel-texto);
@@ -50,6 +51,7 @@
 
 .cabecalho-bloco {
   justify-content: space-between;
+  justify-self: stretch;
 }
 
 h1 {
@@ -106,28 +108,19 @@ p {
   border-radius: 0.75rem;
   background: var(--mat-sys-surface-container-lowest);
   justify-items: start;
-
-  > .cabecalho-bloco {
-    justify-self: stretch;
-  }
 }
 
 .grafico {
-  display: grid;
-  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 1rem;
   justify-self: stretch;
 
   svg {
-    inline-size: 100%;
+    flex: none;
   }
-}
-
-.trilho,
-.fatia {
-  fill: none;
-  stroke-width: 6;
 }
 
 .trilho {
@@ -135,42 +128,42 @@ p {
 }
 
 .tabela {
-  inline-size: 100%;
+  flex: 1 1 15.875rem;
   border-collapse: collapse;
   font: var(--mat-sys-body-medium);
   font-variant-numeric: tabular-nums;
+}
 
-  th,
-  td {
-    padding: 0.375rem 0.5rem;
-    border-block-end: 1px solid var(--rel-borda);
-    font-weight: inherit;
-  }
+th,
+td {
+  padding: 0.375rem 0.5rem;
+  border-block-end: 1px solid var(--rel-borda);
+  font-weight: inherit;
+}
 
-  thead th {
-    font:
-      600 0.75rem/1rem Inter,
-      sans-serif;
-    color: var(--rel-texto-secundario);
-  }
+thead th {
+  font:
+    600 0.75rem/1rem Inter,
+    sans-serif;
+  color: var(--rel-texto-secundario);
+}
 
-  [data-testid='categoria-percentual'] {
-    font-weight: 600;
-    color: #0b3d2e;
-  }
+.pct {
+  font-weight: 600;
+  color: #0b3d2e;
+}
 
-  tfoot {
-    font-weight: 700;
-  }
+tfoot {
+  font-weight: 700;
+}
 
-  .num {
-    text-align: end;
-    white-space: nowrap;
-  }
+.num {
+  text-align: end;
+  white-space: nowrap;
+}
 
-  tbody th {
-    overflow-wrap: anywhere;
-  }
+tbody th {
+  overflow-wrap: anywhere;
 }
 
 .cel-categoria {
@@ -206,12 +199,12 @@ p {
   padding: 0;
   list-style: none;
   font: var(--mat-sys-label-medium);
+}
 
-  li {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-  }
+li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 
 .rolagem {
@@ -220,30 +213,46 @@ p {
 }
 
 .barras {
-  display: block;
-  inline-size: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--meses), minmax(2.25rem, 1fr));
+}
 
-  text {
-    font-size: 11px;
-    fill: var(--rel-texto-secundario);
-  }
+.mes {
+  text-align: center;
+}
+
+.par {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.125rem;
+  block-size: 10.5rem;
+}
+
+.barra {
+  flex: 0 1 0.875rem;
+}
+
+.rotulo-mes {
+  display: block;
+  margin-block-start: 0.5rem;
+  font:
+    11px/1rem Inter,
+    sans-serif;
+  color: var(--rel-texto-secundario);
 }
 
 .receitas {
-  fill: var(--rel-receita);
   background: var(--rel-receita);
 }
 
 .despesas {
-  fill: var(--rel-despesa);
   background: var(--rel-despesa);
 }
 
-.tabela-evolucao {
-  tbody th {
-    white-space: nowrap;
-    overflow-wrap: normal;
-  }
+.tabela-evolucao th {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .so-leitor {
@@ -254,8 +263,8 @@ p {
   clip-path: inset(50%);
 }
 
-/* Desktop (Figma 5-607): categoria e evolução lado a lado. */
-@media (min-width: 1024px) {
+/* Desktop (Figma 5-607): lado a lado a partir de 1360 px (card com ao menos 446 px úteis para rosca + tabela); abaixo, empilhados. */
+@media (min-width: 1360px) {
   .relatorios {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-inline-size: 90rem;
@@ -273,10 +282,10 @@ p {
       'titulo titulo'
       'filtros botao';
     align-items: end;
+  }
 
-    > .filtros {
-      grid-column: 1;
-    }
+  .filtros {
+    grid-column: 1;
   }
 
   .btn-exportar {
@@ -301,16 +310,7 @@ p {
     }
   }
 
-  .filtros .campo {
+  .campo {
     flex: 1;
-  }
-
-  .grafico {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-
-    svg {
-      max-inline-size: 11rem;
-    }
   }
 }
