@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.DocumentsContract;
-import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -12,7 +11,6 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.io.IOException;
 import java.io.OutputStream;
 
 @CapacitorPlugin(name = "ExportadorCsv")
@@ -26,13 +24,21 @@ public class ExportadorCsvPlugin extends Plugin {
             return;
         }
 
+        try {
+            ArquivoTemporarioCsv.preparar(call.getData(), getContext().getCacheDir());
+        } catch (Exception e) {
+            call.reject("Não foi possível preparar o arquivo CSV.", e);
+            return;
+        }
+
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("text/csv");
         intent.putExtra(Intent.EXTRA_TITLE, nome);
         try {
             startActivityForResult(call, intent, "aoEscolherDestino");
-        } catch (android.content.ActivityNotFoundException e) {
+        } catch (Exception e) {
+            apagarTemporario(call);
             call.reject("O seletor de arquivos não está disponível.", e);
         }
     }
@@ -41,12 +47,14 @@ public class ExportadorCsvPlugin extends Plugin {
     private void aoEscolherDestino(PluginCall call, ActivityResult resultado) {
         if (call == null) return;
         if (resultado.getResultCode() == Activity.RESULT_CANCELED) {
+            apagarTemporario(call);
             call.resolve(new JSObject().put("resultado", "cancelado"));
             return;
         }
 
         Uri destino = resultado.getData() == null ? null : resultado.getData().getData();
         if (resultado.getResultCode() != Activity.RESULT_OK || destino == null) {
+            apagarTemporario(call);
             call.reject("Nenhum destino foi recebido.");
             return;
         }
@@ -56,19 +64,29 @@ public class ExportadorCsvPlugin extends Plugin {
 
     private void gravarArquivo(PluginCall call, Uri destino) {
         var arquivos = getContext().getContentResolver();
-        try (OutputStream saida = arquivos.openOutputStream(destino, "w")) {
-            if (saida == null) throw new IOException("Arquivo indisponível para escrita.");
-            saida.write(Base64.decode(call.getString("base64"), Base64.DEFAULT));
-        } catch (IOException | IllegalArgumentException | SecurityException e) {
-            // O seletor já criou o documento. Tente remover o arquivo incompleto.
-            try {
-                DocumentsContract.deleteDocument(arquivos, destino);
-            } catch (Exception ignored) {
-                // Alguns provedores não concedem permissão de remoção.
-            }
+        try {
+            ArquivoTemporarioCsv.gravar(
+                call.getString(ArquivoTemporarioCsv.CHAVE),
+                new ArquivoTemporarioCsv.Destino() {
+                    @Override
+                    public OutputStream abrir() throws Exception {
+                        return arquivos.openOutputStream(destino, "w");
+                    }
+
+                    @Override
+                    public void excluir() throws Exception {
+                        DocumentsContract.deleteDocument(arquivos, destino);
+                    }
+                }
+            );
+        } catch (Exception e) {
             call.reject("Não foi possível salvar o arquivo CSV.", e);
             return;
         }
         call.resolve(new JSObject().put("resultado", "salvo"));
+    }
+
+    private void apagarTemporario(PluginCall call) {
+        ArquivoTemporarioCsv.apagar(call.getString(ArquivoTemporarioCsv.CHAVE));
     }
 }
