@@ -40,8 +40,14 @@ SPRING_MONGODB_URI='mongodb://localhost:27017/minha-granaDB?directConnection=tru
   para o app mobile acrescente `http://localhost` às origens (separadas por vírgula).
 
 > **Atenção:** nunca aponte a API de desenvolvimento ou de QA para o Atlas/nuvem. Não use `MONGO_URI_NUVEM` nesse fluxo.
-> Antes de subir, confira com `echo "$SPRING_MONGODB_URI" "$MONGO_URI_NUVEM"` que nenhuma variável herdada do shell aponta
-> para a nuvem, e confirme que `SPRING_MONGODB_URI` é a URI `localhost` acima.
+> Antes de subir, confira sem imprimir segredos (não use `echo` nas URIs, pois elas contêm senha):
+>
+> ```bash
+> [ -n "$MONGO_URI_NUVEM" ] && echo "MONGO_URI_NUVEM definida (nuvem): NÃO suba a API assim sem SPRING_MONGODB_URI local"
+> case "$SPRING_MONGODB_URI" in mongodb://localhost*) echo "SPRING_MONGODB_URI local: ok";; *) echo "SPRING_MONGODB_URI não é localhost: NÃO suba";; esac
+> ```
+>
+> Nunca cole a URI da nuvem em issues, logs ou mensagens de chat.
 
 ## Homologação via Tailscale
 
