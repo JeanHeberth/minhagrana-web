@@ -45,6 +45,9 @@
   @if (erroExportacao()) {
     <p class="erro" role="alert" data-testid="erro-exportacao">{{ erroExportacao() }}</p>
   }
+  @if (retornoExportacao()) {
+    <p role="status" data-testid="retorno-exportacao">{{ retornoExportacao() }}</p>
+  }
 
   <section class="bloco" aria-labelledby="titulo-categorias" data-testid="relatorio-categorias">
     <div class="cabecalho-bloco">

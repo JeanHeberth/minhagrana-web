@@ -4,11 +4,11 @@ import { Component, DestroyRef, Signal, computed, inject, signal } from '@angula
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { Subscription, finalize, map } from 'rxjs';
+import { Subscription, finalize, from, map, of, switchMap } from 'rxjs';
 import { formatarMoeda } from '../contas/moeda';
 import { CORES_ROSCA } from '../dashboard/pagina-dashboard';
 import { DATA_MINIMA, dataMaxima } from '../lancamentos/dialogo-lancamento';
-import { baixarArquivo } from './baixar-arquivo';
+import { EXPORTADOR_CSV, baixarArquivo } from './baixar-arquivo';
 import {
   ItemRelatorioCategoria,
   MesEvolucao,
@@ -93,6 +93,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.
 })
 export class PaginaRelatorios {
   private readonly api = inject(RelatoriosService);
+  private readonly exportadorCsv = inject(EXPORTADOR_CSV);
   private readonly destroyRef = inject(DestroyRef);
   private consultaCategorias?: Subscription;
   private consultaEvolucao?: Subscription;
@@ -133,6 +134,7 @@ export class PaginaRelatorios {
 
   protected readonly exportando = signal(false);
   protected readonly erroExportacao = signal('');
+  protected readonly retornoExportacao = signal('');
 
   protected readonly fatias = computed(() => montarFatias(this.categorias()?.itens ?? []));
   protected readonly barras = computed(() => montarBarras(this.evolucao()?.meses ?? []));
@@ -174,6 +176,7 @@ export class PaginaRelatorios {
     const valor = (evento.target as HTMLInputElement).value;
     (campo === 'inicio' ? this.inicio : this.fim).set(valor);
     this.erroExportacao.set('');
+    this.retornoExportacao.set('');
     if (!this.erroPeriodo()) this.carregarCategorias();
   }
 
@@ -225,17 +228,27 @@ export class PaginaRelatorios {
     if (this.erroPeriodo() || this.exportando()) return;
     this.exportando.set(true);
     this.erroExportacao.set('');
+    this.retornoExportacao.set('');
     this.api
       .exportarCsv(this.inicio(), this.fim())
       .pipe(
+        switchMap(({ blob, nome }) => {
+          const resultado = baixarArquivo(blob, nome, this.exportadorCsv);
+          return typeof resultado === 'string' ? of(resultado) : from(resultado);
+        }),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.exportando.set(false)),
       )
       .subscribe({
-        next: (arquivo) => baixarArquivo(arquivo.blob, arquivo.nome),
-        error: (e: HttpErrorResponse) =>
+        next: (resultado) => {
+          if (resultado === 'salvo') this.retornoExportacao.set('Arquivo CSV salvo.');
+          if (resultado === 'compartilhado')
+            this.retornoExportacao.set('Arquivo CSV compartilhado.');
+          if (resultado === 'cancelado') this.retornoExportacao.set('Exportação cancelada.');
+        },
+        error: (e: unknown) =>
           this.erroExportacao.set(
-            e.status === 400
+            e instanceof HttpErrorResponse && e.status === 400
               ? 'Período inválido para exportar. Confira as datas.'
               : 'Não foi possível exportar o arquivo. Tente novamente.',
           ),
