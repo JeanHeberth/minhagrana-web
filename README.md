@@ -20,19 +20,28 @@ com banco descartável.
 
 > A porta 8089 é a API da IDE, ligada ao Atlas (dados reais). Não aponte o front, o QA nem scripts para ela e não derrube esse processo.
 
-Para subir a `minhagrana-api` na 18089 (variáveis do `minhagrana-api`):
+Para subir a `minhagrana-api` na 18089, a partir da pasta do `minhagrana-api`, suba primeiro o MongoDB local do Compose
+e depois a API (variáveis do `minhagrana-api`, conforme o README dela):
 
 ```bash
+docker compose up -d --wait mongo
 SERVER_PORT=18089 \
 AUTH_COOKIE_SEGURO=false \
 AUTH_ORIGENS_PERMITIDAS=http://localhost:4200 \
+SPRING_MONGODB_URI='mongodb://localhost:27017/minha-granaDB?directConnection=true&retryWrites=true&w=majority' \
 ./gradlew bootRun
 ```
 
+- `SPRING_MONGODB_URI`: URI completa do Mongo local do Compose; sobrescreve `MONGO_URI_NUVEM` mesmo que ela esteja no ambiente.
+  O `directConnection=true` é necessário porque o replica set anuncia `mongo:27017` na rede interna do Compose.
+  Se a porta 27017 estiver ocupada, use `MONGO_PORT=27018 docker compose up -d --wait mongo` e ajuste a porta na URI.
 - `AUTH_COOKIE_SEGURO=false`: a API local fala HTTP e o cookie `Secure` não seria aceito.
 - `AUTH_ORIGENS_PERMITIDAS`: origem exata do front (`http://localhost:4200` no `ng serve`). Se a origem mudar, ajuste a variável;
-  para o app mobile acrescente `http://localhost`.
-- Use um banco de desenvolvimento (não o Atlas de dados reais) em `MONGO_URI_NUVEM`.
+  para o app mobile acrescente `http://localhost` às origens (separadas por vírgula).
+
+> **Atenção:** nunca aponte a API de desenvolvimento ou de QA para o Atlas/nuvem. Não use `MONGO_URI_NUVEM` nesse fluxo.
+> Antes de subir, confira com `echo "$SPRING_MONGODB_URI" "$MONGO_URI_NUVEM"` que nenhuma variável herdada do shell aponta
+> para a nuvem, e confirme que `SPRING_MONGODB_URI` é a URI `localhost` acima.
 
 ## Homologação via Tailscale
 
