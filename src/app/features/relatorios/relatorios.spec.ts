@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { Capacitor } from '@capacitor/core';
 import { of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -13,6 +14,7 @@ import {
 } from './pagina-relatorios';
 import { nomeArquivoCsv } from './relatorios-service';
 import { CORES_ROSCA } from '../dashboard/pagina-dashboard';
+import { EXPORTADOR_CSV } from './baixar-arquivo';
 
 const raiz =
   new URL(environment.apiUrl, 'http://localhost').pathname === '/api'
@@ -61,12 +63,14 @@ function espiarDownload() {
 
 describe('Relatórios (T12)', () => {
   let http: HttpTestingController;
+  const exportarNativo = vi.fn();
 
   function montar(celular = false) {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: EXPORTADOR_CSV, useValue: { exportar: exportarNativo } },
         { provide: BreakpointObserver, useValue: { observe: () => of({ matches: celular }) } },
       ],
     });
@@ -82,7 +86,11 @@ describe('Relatórios (T12)', () => {
   const reqCategorias = () => http.expectOne((r) => r.url === `${raiz}/relatorios/categorias`);
   const reqEvolucao = () => http.expectOne((r) => r.url === `${raiz}/relatorios/evolucao`);
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.restoreAllMocks();
+    exportarNativo.mockReset();
+  });
 
   it('mostra carregando e depois o relatório com valor e percentual', () => {
     const { fixture, q, qa } = montar();
@@ -321,6 +329,51 @@ describe('Relatórios (T12)', () => {
     fixture.detectChanges();
     expect(q('erro-exportacao')!.textContent).toContain('Período inválido');
     restaurar();
+  });
+
+  it.each([
+    ['salvo', 'Arquivo CSV salvo.'],
+    ['compartilhado', 'Arquivo CSV compartilhado.'],
+    ['cancelado', 'Exportação cancelada.'],
+    ['falha', 'Não foi possível exportar o arquivo.'],
+  ])('preserva o CSV e mostra feedback na exportação nativa (%s)', async (resultado, mensagem) => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    let concluir!: () => void;
+    exportarNativo.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          concluir = () =>
+            resultado === 'falha' ? reject(new Error('falha nativa')) : resolve({ resultado });
+        }),
+    );
+    const { fixture, q } = montar();
+    reqCategorias().flush(categorias);
+    reqEvolucao().flush(evolucao);
+    const botao = q('btn-exportar-csv') as HTMLButtonElement;
+    botao.click();
+    const bytesCsv = new Blob(['\uFEFFdata;descrição\r\n']);
+    http
+      .expectOne((x) => x.url === `${raiz}/relatorios/lancamentos.csv`)
+      .flush(bytesCsv, {
+        headers: { 'Content-Disposition': 'attachment; filename="lancamentos-2027-01.csv"' },
+      });
+
+    await vi.waitFor(() =>
+      expect(exportarNativo).toHaveBeenCalledExactlyOnceWith({
+        nome: 'lancamentos-2027-01.csv',
+        base64: '77u/ZGF0YTtkZXNjcmnDp8Ojbw0K',
+      }),
+    );
+    fixture.detectChanges();
+    expect(botao.disabled).toBe(true);
+    concluir();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        q(resultado === 'falha' ? 'erro-exportacao' : 'retorno-exportacao')?.textContent,
+      ).toContain(mensagem);
+      expect(botao.disabled).toBe(false);
+    });
   });
 });
 
