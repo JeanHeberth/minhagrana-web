@@ -13,11 +13,11 @@ describe('environment', () => {
   });
 
   it('aponta o Android para o alias do emulador (10.0.2.2)', () => {
-    expect(mobile.apiUrl).toBe('http://10.0.2.2:8089/api');
+    expect(mobile.apiUrl).toBe('http://10.0.2.2:18089/api');
   });
 
   it('aponta o simulador iOS para o localhost da máquina, não para 10.0.2.2', () => {
-    expect(mobileIos.apiUrl).toBe('http://localhost:8089/api');
+    expect(mobileIos.apiUrl).toBe('http://localhost:18089/api');
     expect(mobileIos.production).toBe(false);
   });
 });

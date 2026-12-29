@@ -3,9 +3,9 @@
  * Também é carregada direto pelo Node (preparar-massa.ts), sem transpilador.
  */
 
-/** Raiz da API sem /api/v1, como http://localhost:8089. */
+/** Raiz da API sem /api/v1, como http://localhost:18089. */
 export function apiBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return env['API_BASE_URL'] || 'http://localhost:8089';
+  return env['API_BASE_URL'] || 'http://localhost:18089';
 }
 
 /** Senha dos usuários sintéticos. Obrigatória e sem valor padrão no código. */

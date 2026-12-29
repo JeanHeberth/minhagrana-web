@@ -14,7 +14,7 @@ if [[ -z "$sdk" || ! -d "$sdk" ]]; then
 fi
 export ANDROID_HOME="$sdk"
 
-echo '1/3 Compilando o Angular (configuration mobile, API em http://10.0.2.2:8089/api)'
+echo '1/3 Compilando o Angular (configuration mobile, API em http://10.0.2.2:18089/api)'
 ./node_modules/.bin/ng build --configuration mobile
 
 echo '2/3 Sincronizando o projeto Android (cap sync)'

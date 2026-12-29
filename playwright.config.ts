@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Testes E2E da web (cards [QA-E2E] do Jira, projeto MG).
- * Pré-requisito: a API no ar (API_BASE_URL, padrão http://localhost:8089) com
+ * Pré-requisito: a API no ar (API_BASE_URL, padrão http://localhost:18089) com
  * AUTH_ORIGENS_PERMITIDAS=http://localhost:4200 e AUTH_COOKIE_SEGURO=false.
  * `bash e2e/ambiente/subir-api.sh` sobe a API em container já com essa configuração.
  * O front sobe sozinho com ng serve, ou é reaproveitado se já estiver em E2E_BASE_URL.
