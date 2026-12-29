@@ -23,7 +23,7 @@ services:
       mongo:
         condition: service_healthy
     ports:
-      - '127.0.0.1:${API_PORT:-8089}:8089'
+      - '127.0.0.1:${API_PORT:-18089}:8089'
     environment:
       MONGO_URI_NUVEM: mongodb://mongo:27017
       SERVER_PORT: 8089

@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'MinhaGrana',
   webDir: 'dist/minhagrana-web/browser',
   server: {
-    // A API do ambiente de teste fala HTTP (10.0.2.2:8089, liberado só no debug via network_security_config); com https o WebView
+    // A API do ambiente de teste fala HTTP (10.0.2.2:18089, liberado só no debug via network_security_config); com https o WebView
     // bloquearia as chamadas por conteúdo misto. A origem do app passa a ser http://localhost.
     androidScheme: 'http',
   },

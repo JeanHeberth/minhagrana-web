@@ -12,6 +12,28 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## API local de desenvolvimento (MG-217)
+
+O `ng serve` (configuration `development`) e os builds `mobile` e `mobile-ios` falam com a API local na **porta 18089**
+(`http://localhost:18089/api`; `10.0.2.2:18089` no emulador Android). Essa porta é dedicada a desenvolvimento e teste,
+com banco descartável.
+
+> A porta 8089 é a API da IDE, ligada ao Atlas (dados reais). Não aponte o front, o QA nem scripts para ela e não derrube esse processo.
+
+Para subir a `minhagrana-api` na 18089 (variáveis do `minhagrana-api`):
+
+```bash
+SERVER_PORT=18089 \
+AUTH_COOKIE_SEGURO=false \
+AUTH_ORIGENS_PERMITIDAS=http://localhost:4200 \
+./gradlew bootRun
+```
+
+- `AUTH_COOKIE_SEGURO=false`: a API local fala HTTP e o cookie `Secure` não seria aceito.
+- `AUTH_ORIGENS_PERMITIDAS`: origem exata do front (`http://localhost:4200` no `ng serve`). Se a origem mudar, ajuste a variável;
+  para o app mobile acrescente `http://localhost`.
+- Use um banco de desenvolvimento (não o Atlas de dados reais) em `MONGO_URI_NUVEM`.
+
 ## Homologação via Tailscale
 
 Com o Tailscale conectado, execute `npm run start:homologacao` e acesse
@@ -80,7 +102,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n br.com.minhagrana.app/.MainActivity
 ```
 
-O build usa a configuration `mobile` (`src/environments/environment.mobile.ts`), cuja API é `http://10.0.2.2:8089/api`
+O build usa a configuration `mobile` (`src/environments/environment.mobile.ts`), cuja API é `http://10.0.2.2:18089/api`
 (`10.0.2.2` é o localhost da máquina vista pelo emulador). Os elementos interativos mantêm `data-testid` estáveis para o Appium.
 
 API para o app (variáveis do `minhagrana-api`):
@@ -128,9 +150,9 @@ ao Apple Developer Program (MG-185).
 ### Rede e API no simulador iOS (MG-183)
 
 - **apiUrl.** Os scripts `mobile:ios:*` usam a configuration `mobile-ios` (`src/environments/environment.mobile-ios.ts`), com
-  `http://localhost:8089/api`. No simulador o `localhost` é o da máquina; `10.0.2.2` só existe no emulador Android, que continua
+  `http://localhost:18089/api`. No simulador o `localhost` é o da máquina; `10.0.2.2` só existe no emulador Android, que continua
   com a configuration `mobile`. A web (produção, homologação, desenvolvimento) não muda.
-- **API local.** Suba a `minhagrana-api` na porta 8089 (veja o README dela) com `AUTH_COOKIE_SEGURO=false` e
+- **API local.** Suba a `minhagrana-api` na porta 18089 (veja a seção "API local de desenvolvimento") com `AUTH_COOKIE_SEGURO=false` e
   `AUTH_ORIGENS_PERMITIDAS=http://localhost` (origem do app iOS).
 - **CapacitorHttp.** Permanece `enabled: true` em `capacitor.config.ts`: as chamadas à API saem pelo cliente HTTP nativo (URLSession),
   sem CORS do WebView, e o cookie `refreshToken` fica no armazenamento de cookies do app.
@@ -176,7 +198,7 @@ Os testes usam a API no ar e dados exclusivamente sintéticos.
 | Variável | Obrigatória | Uso |
 |---|---|---|
 | `E2E_SENHA_QA` | sim | Senha dos usuários sintéticos (8 a 64 caracteres, com letra e número). No CI vem do GitHub Secret de mesmo nome. |
-| `API_BASE_URL` | não | Raiz da API sem `/api/v1`. Padrão `http://localhost:8089`. |
+| `API_BASE_URL` | não | Raiz da API sem `/api/v1`. Padrão `http://localhost:18089`. |
 | `E2E_BASE_URL` | não | Endereço do front. Padrão `http://localhost:4200`. |
 | `E2E_CHANNEL` | não | `chrome` usa o Chrome instalado em vez do Chromium do Playwright. |
 

@@ -2,7 +2,7 @@ import { APIRequestContext, expect } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import { apiBaseUrl, senhaQa } from './configuracao';
 
-/** Raiz da API sem /api/v1, como http://localhost:8089. */
+/** Raiz da API sem /api/v1, como http://localhost:18089. */
 export const API_BASE_URL = apiBaseUrl();
 const v1 = `${API_BASE_URL}/api/v1`;
 
