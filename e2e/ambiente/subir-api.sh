@@ -4,7 +4,7 @@ set -euo pipefail
 
 compose=(docker compose -f "$(cd "$(dirname "$0")" && pwd)/docker-compose.yml")
 espera="${API_ESPERA_SEGUNDOS:-240}"
-porta="${API_PORT:-8089}"
+porta="${API_PORT:-18089}"
 
 falhar() {
   echo "::error title=API do E2E indisponivel::$1 Os testes E2E nao foram executados."
