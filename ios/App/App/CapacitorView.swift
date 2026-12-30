@@ -54,7 +54,9 @@ private class ExportadorCsvPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             let folha = UIActivityViewController(activityItems: [arquivo], applicationActivities: nil)
             folha.popoverPresentationController?.sourceView = controller.view
-            folha.popoverPresentationController?.sourceRect = controller.view.bounds
+            let limites = controller.view.bounds
+            folha.popoverPresentationController?.sourceRect = CGRect(x: limites.midX, y: limites.midY, width: 0, height: 0)
+            folha.popoverPresentationController?.permittedArrowDirections = []
             folha.completionWithItemsHandler = { _, concluido, _, erro in
                 try? arquivos.removeItem(at: pasta)
                 if erro != nil {
