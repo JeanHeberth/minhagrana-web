@@ -132,6 +132,15 @@ API para o app (variáveis do `minhagrana-api`):
 
 O CI (`.github/workflows/ci.yml`, job `apk`) gera o mesmo `.apk` e o publica como artefato `minhagrana-debug-apk`.
 
+Os testes unitários Android rodam no job `build` do CI, o check obrigatório da `main`: um teste falhando reprova o PR.
+Para rodar o mesmo localmente, depois do `npm ci`:
+
+```bash
+./node_modules/.bin/ng build --configuration mobile
+./node_modules/.bin/cap sync android
+cd android && ./gradlew testDebugUnitTest
+```
+
 ## App iOS (Capacitor)
 
 O MinhaGrana (`br.com.minhagrana.app`) usa o mesmo build Angular mobile do Android.
