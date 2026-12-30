@@ -22,6 +22,15 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    testOptions {
+        unitTests.all {
+            // Lista cada teste no log, para o CI mostrar o que rodou e o que falhou.
+            testLogging {
+                events 'passed', 'skipped', 'failed'
+                exceptionFormat = 'full'
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true

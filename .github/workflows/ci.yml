@@ -12,6 +12,7 @@ jobs:
   build:
     name: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       NG_CLI_ANALYTICS: 'false'
     steps:
@@ -40,6 +41,13 @@ jobs:
       - name: Compilar aplicação
         run: npm run build
 
+      # MG-219: os testes unitários Android ficam no job build, o check obrigatório da main.
+      - uses: ./.github/actions/preparar-android
+
+      - name: Rodar testes unitários Android
+        working-directory: android
+        run: ./gradlew testDebugUnitTest
+
   apk:
     name: apk
     runs-on: ubuntu-latest
@@ -54,24 +62,10 @@ jobs:
           node-version: '26.12.0'
           cache: npm
 
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Instalar o Android SDK
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
-
       - name: Instalar dependências
         run: npm ci --ignore-scripts
 
-      - name: Compilar o Angular (configuration mobile)
-        run: ./node_modules/.bin/ng build --configuration mobile
-
-      - name: Sincronizar o projeto Android
-        run: ./node_modules/.bin/cap sync android
+      - uses: ./.github/actions/preparar-android
 
       - name: Gerar o APK de debug
         working-directory: android
