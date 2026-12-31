@@ -17,7 +17,10 @@ describe('environment', () => {
     const contexto = Object.keys(proxy)[0];
 
     expect(homologacao.apiUrl.startsWith(`${contexto}/`)).toBe(true);
-    expect(proxy[contexto as keyof typeof proxy].target).toBe('http://100.83.72.100:9999');
+    const destino = new URL(proxy[contexto as keyof typeof proxy].target);
+    expect(destino.protocol).toBe('http:');
+    expect(destino.host).toBe('100.83.72.100:9999');
+    expect(destino.pathname).toBe('/');
   });
 
   it('aponta o Android para o alias do emulador (10.0.2.2)', () => {
