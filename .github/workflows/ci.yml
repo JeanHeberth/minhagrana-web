@@ -38,6 +38,9 @@ jobs:
       - name: Testar o preparo da massa do E2E
         run: npm run test:massa
 
+      - name: Verificar o endurecimento do workflow iOS
+        run: npm run test:workflow
+
       - name: Compilar aplicação
         run: npm run build
 

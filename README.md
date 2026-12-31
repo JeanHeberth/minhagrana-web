@@ -194,6 +194,10 @@ O workflow `.github/workflows/ios.yml` tem dois jobs:
 Configure em **Settings > Environments > testflight** (restrinja a `main` e `develop` e exija aprovação). Nenhum
 destes valores entra no repositório.
 
+No workflow iOS e na action `preparar-ios`, as actions são fixadas pelo SHA do commit, com a versão em comentário:
+para atualizar, troque os dois juntos. O job `testflight` não guarda o token no checkout nem usa o cache npm.
+`npm run test:workflow` confere essas regras.
+
 | Nome | Tipo | Conteúdo |
 |---|---|---|
 | `IOS_DISTRIBUTION_CERTIFICATE_BASE64` | secret | `.p12` do certificado Apple Distribution, com a chave privada, em base64 |
