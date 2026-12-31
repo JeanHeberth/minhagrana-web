@@ -1,6 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, DestroyRef, Signal, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  Signal,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -9,6 +18,7 @@ import { formatarMoeda } from '../contas/moeda';
 import { CORES_ROSCA } from '../dashboard/pagina-dashboard';
 import { DATA_MINIMA, dataMaxima } from '../lancamentos/dialogo-lancamento';
 import { EXPORTADOR_CSV, baixarArquivo } from './baixar-arquivo';
+import { ExportacaoRestaurada, Restaurada, guardarPeriodo } from './exportacao-restaurada';
 import {
   ItemRelatorioCategoria,
   MesEvolucao,
@@ -17,6 +27,13 @@ import {
   RelatorioEvolucao,
   TipoRelatorio,
 } from './relatorios-service';
+
+const MENSAGENS_EXPORTACAO: Record<string, string> = {
+  salvo: 'Arquivo CSV salvo.',
+  compartilhado: 'Arquivo CSV compartilhado.',
+  cancelado: 'Exportação cancelada.',
+};
+const ERRO_EXPORTACAO = 'Não foi possível exportar o arquivo. Tente novamente.';
 
 const RAIO = 15.9155; // circunferência = 100, o dasharray vira percentual direto.
 
@@ -95,6 +112,7 @@ export class PaginaRelatorios {
   private readonly api = inject(RelatoriosService);
   private readonly exportadorCsv = inject(EXPORTADOR_CSV);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly restaurada = inject(ExportacaoRestaurada);
   private consultaCategorias?: Subscription;
   private consultaEvolucao?: Subscription;
 
@@ -146,6 +164,22 @@ export class PaginaRelatorios {
   constructor() {
     this.carregarCategorias();
     this.carregarEvolucao();
+    // O retorno restaurado pode chegar com a tela já aberta (gravação demorada).
+    effect(() => {
+      const pendente = this.restaurada.pendente();
+      if (pendente) untracked(() => this.mostrarRestaurada(pendente));
+    });
+  }
+
+  private mostrarRestaurada({ resultado, periodo }: Restaurada): void {
+    this.restaurada.consumir();
+    if (periodo) {
+      this.inicio.set(periodo.inicio);
+      this.fim.set(periodo.fim);
+      this.carregarCategorias();
+    }
+    this.retornoExportacao.set(resultado ? MENSAGENS_EXPORTACAO[resultado] : '');
+    this.erroExportacao.set(resultado ? '' : ERRO_EXPORTACAO);
   }
 
   protected moeda(valor: number): string {
@@ -229,6 +263,7 @@ export class PaginaRelatorios {
     this.exportando.set(true);
     this.erroExportacao.set('');
     this.retornoExportacao.set('');
+    guardarPeriodo({ inicio: this.inicio(), fim: this.fim() });
     this.api
       .exportarCsv(this.inicio(), this.fim())
       .pipe(
@@ -240,17 +275,12 @@ export class PaginaRelatorios {
         finalize(() => this.exportando.set(false)),
       )
       .subscribe({
-        next: (resultado) => {
-          if (resultado === 'salvo') this.retornoExportacao.set('Arquivo CSV salvo.');
-          if (resultado === 'compartilhado')
-            this.retornoExportacao.set('Arquivo CSV compartilhado.');
-          if (resultado === 'cancelado') this.retornoExportacao.set('Exportação cancelada.');
-        },
+        next: (resultado) => this.retornoExportacao.set(MENSAGENS_EXPORTACAO[resultado] ?? ''),
         error: (e: unknown) =>
           this.erroExportacao.set(
             e instanceof HttpErrorResponse && e.status === 400
               ? 'Período inválido para exportar. Confira as datas.'
-              : 'Não foi possível exportar o arquivo. Tente novamente.',
+              : ERRO_EXPORTACAO,
           ),
       });
   }

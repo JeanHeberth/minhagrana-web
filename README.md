@@ -72,6 +72,17 @@ diferentes (cross-site) e o navegador tende a descartar esse cookie. O login pod
 responder, mas a renovação da sessão (refresh) não funcionará até o PO decidir a
 abordagem (por exemplo, servir o front pelo mesmo host da API ou ajustar o cookie).
 
+### Rotas internas no Tomcat (fallback de SPA)
+
+Os builds `production` e `homologacao` levam `tomcat/META-INF/context.xml` e
+`tomcat/WEB-INF/rewrite.config`, que fazem o Tomcat devolver o `index.html` nas rotas internas.
+Não é preciso ajustar o servidor. Para conferir num Tomcat local descartável:
+
+```bash
+npm run build:homologacao -- --base-href /minhagrana-web/
+npm run test:tomcat
+```
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
@@ -169,7 +180,32 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App \
 ```
 
 O simulador dispensa conta paga. A distribuição pelo TestFlight exige adesão paga
-ao Apple Developer Program (MG-185).
+ao Apple Developer Program (ver "CI e TestFlight").
+
+### CI e TestFlight (MG-185)
+
+O workflow `.github/workflows/ios.yml` tem dois jobs:
+
+- `ios` (push em `main`/`develop` e PRs): compila o app para aparelho **sem assinatura** e sem secrets.
+- `testflight` (somente manual): **Actions > iOS > Run workflow**. Com "enviar" desmarcado, gera o archive e o `.ipa`
+  assinados para validar certificado e perfil; marcado, envia ao TestFlight. O botão só aparece depois que o
+  workflow estiver na branch padrão (`main`).
+
+Configure em **Settings > Environments > testflight** (restrinja a `main` e `develop` e exija aprovação). Nenhum
+destes valores entra no repositório.
+
+| Nome | Tipo | Conteúdo |
+|---|---|---|
+| `IOS_DISTRIBUTION_CERTIFICATE_BASE64` | secret | `.p12` do certificado Apple Distribution, com a chave privada, em base64 |
+| `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` | secret | senha de exportação do `.p12` |
+| `IOS_PROVISIONING_PROFILE_BASE64` | secret | perfil App Store Connect de `br.com.minhagrana.app`, em base64 |
+| `APP_STORE_CONNECT_API_KEY_ID` | secret | Key ID da chave da API do App Store Connect |
+| `APP_STORE_CONNECT_API_ISSUER_ID` | secret | Issuer ID |
+| `APP_STORE_CONNECT_API_KEY_BASE64` | secret | arquivo `.p8` em base64 |
+| `IOS_API_URL` | variável | base HTTPS da API publicada, por exemplo `https://host/api` |
+
+Para gerar o base64 direto na área de transferência: `base64 -i arquivo | pbcopy`. A versão exibida vem de
+`MARKETING_VERSION` no projeto Xcode; o número do build é `<execução>.<tentativa>` do workflow.
 
 ### Rede e API no simulador iOS (MG-183)
 

@@ -15,6 +15,7 @@ import {
 import { nomeArquivoCsv } from './relatorios-service';
 import { CORES_ROSCA } from '../dashboard/pagina-dashboard';
 import { EXPORTADOR_CSV } from './baixar-arquivo';
+import { ExportacaoRestaurada } from './exportacao-restaurada';
 
 const raiz =
   new URL(environment.apiUrl, 'http://localhost').pathname === '/api'
@@ -91,6 +92,38 @@ describe('Relatórios (T12)', () => {
     vi.restoreAllMocks();
     exportarNativo.mockReset();
   });
+
+  it.each([
+    ['salvo', 'retorno-exportacao', 'Arquivo CSV salvo.'],
+    ['cancelado', 'retorno-exportacao', 'Exportação cancelada.'],
+    [undefined, 'erro-exportacao', 'Não foi possível exportar o arquivo. Tente novamente.'],
+  ])(
+    'mostra o desfecho da exportação restaurada (%s) no período exportado (MG-218)',
+    (resultado, id, mensagem) => {
+      const periodo = { inicio: '2026-01-01', fim: '2026-03-31' };
+      localStorage.setItem('minhagrana.periodoExportacao', JSON.stringify(periodo));
+      const { fixture, q } = montar();
+      const restaurada = TestBed.inject(ExportacaoRestaurada);
+      restaurada.receber({
+        pluginId: 'ExportadorCsv',
+        methodName: 'exportar',
+        success: !!resultado,
+        data: resultado ? { resultado } : undefined,
+      });
+      fixture.detectChanges();
+
+      expect(q(id)!.textContent).toContain(mensagem);
+      expect(restaurada.pendente()).toBeNull();
+      expect((q('input-data-inicio') as HTMLInputElement).value).toBe(periodo.inicio);
+      expect((q('input-data-fim') as HTMLInputElement).value).toBe(periodo.fim);
+      const [anterior, atual] = http.match((r) => r.url === `${raiz}/relatorios/categorias`);
+      expect(anterior.cancelled).toBe(true);
+      expect(atual.request.params.get('inicio')).toBe(periodo.inicio);
+      atual.flush(categorias);
+      reqEvolucao().flush(evolucao);
+      localStorage.clear();
+    },
+  );
 
   it('mostra carregando e depois o relatório com valor e percentual', () => {
     const { fixture, q, qa } = montar();

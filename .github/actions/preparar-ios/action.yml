@@ -1,0 +1,22 @@
+name: Preparar o projeto iOS
+description: Node, dependências, build mobile-ios do Angular e cap sync. Usa o Xcode indicado em DEVELOPER_DIR.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: '26.12.0'
+        cache: npm
+
+    - name: Instalar dependências
+      shell: bash
+      run: npm ci --ignore-scripts
+
+    - name: Compilar o Angular (configuration mobile-ios)
+      shell: bash
+      run: ./node_modules/.bin/ng build --configuration mobile-ios
+
+    - name: Sincronizar o projeto iOS
+      shell: bash
+      run: ./node_modules/.bin/cap sync ios
