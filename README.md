@@ -72,6 +72,17 @@ diferentes (cross-site) e o navegador tende a descartar esse cookie. O login pod
 responder, mas a renovação da sessão (refresh) não funcionará até o PO decidir a
 abordagem (por exemplo, servir o front pelo mesmo host da API ou ajustar o cookie).
 
+### Rotas internas no Tomcat (fallback de SPA)
+
+Os builds `production` e `homologacao` levam `tomcat/META-INF/context.xml` e
+`tomcat/WEB-INF/rewrite.config`, que fazem o Tomcat devolver o `index.html` nas rotas internas.
+Não é preciso ajustar o servidor. Para conferir num Tomcat local descartável:
+
+```bash
+npm run build:homologacao -- --base-href /minhagrana-web/
+npm run test:tomcat
+```
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
