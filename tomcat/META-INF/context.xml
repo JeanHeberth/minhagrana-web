@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MG-235: liga o RewriteValve do Tomcat, que lê as regras de WEB-INF/rewrite.config. -->
+<Context>
+  <Valve className="org.apache.catalina.valves.rewrite.RewriteValve" />
+</Context>

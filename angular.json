@@ -37,6 +37,10 @@
           },
           "configurations": {
             "production": {
+              "assets": [
+                { "glob": "**/*", "input": "public" },
+                { "glob": "**/*", "input": "tomcat" }
+              ],
               "budgets": [
                 {
                   "type": "initial",
@@ -63,6 +67,10 @@
               ]
             },
             "homologacao": {
+              "assets": [
+                { "glob": "**/*", "input": "public" },
+                { "glob": "**/*", "input": "tomcat" }
+              ],
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
