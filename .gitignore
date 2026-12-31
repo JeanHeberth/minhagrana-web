@@ -56,6 +56,13 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 
+# Material de assinatura iOS (MG-185): nunca versionar
+*.p12
+*.p8
+*.cer
+*.certSigningRequest
+*.mobileprovision
+
 # Playwright
 /test-results
 /playwright-report

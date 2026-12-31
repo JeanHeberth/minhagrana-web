@@ -1,0 +1,90 @@
+name: iOS
+
+# MG-185. O job `ios` só compila, sem assinatura e sem secrets. O job `testflight` é
+# exclusivamente manual (Run workflow) e só envia se a opção "enviar" for marcada.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      enviar:
+        description: Enviar o build ao TestFlight (desmarcado = só gera e valida a assinatura)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  NG_CLI_ANALYTICS: 'false'
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  ios:
+    name: ios
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/preparar-ios
+
+      - name: Compilar o app sem assinatura
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+
+  testflight:
+    name: testflight
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    # Os secrets e a variável IOS_API_URL ficam neste environment (ver README).
+    environment: testflight
+    concurrency:
+      group: testflight
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Apontar o app para a API publicada
+        env:
+          IOS_API_URL: ${{ vars.IOS_API_URL }}
+        run: bash scripts/mobile/ios-configurar-api.sh
+
+      - uses: ./.github/actions/preparar-ios
+
+      - name: Preparar a assinatura
+        env:
+          IOS_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          IOS_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: bash scripts/mobile/ios-preparar-assinatura.sh
+
+      # O perfil vale só para o alvo do app: nos pacotes SPM a variável por tipo de produto fica vazia.
+      - name: Gerar o archive assinado
+        env:
+          NUMERO_DO_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' \
+            DEVELOPMENT_TEAM="$IOS_TEAM_ID" CURRENT_PROJECT_VERSION="$NUMERO_DO_BUILD" \
+            'PROVISIONING_PROFILE_SPECIFIER=$(PERFIL_$(PRODUCT_TYPE:c99extidentifier))' \
+            PERFIL_com_apple_product_type_application="$IOS_PERFIL_NOME" \
+            archive
+
+      # O .ipa não vira artefato: o repositório é público e o pacote leva o perfil de distribuição.
+      - name: Exportar o .ipa e, se pedido, enviar ao TestFlight
+        env:
+          ENVIAR: ${{ inputs.enviar }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+        run: bash scripts/mobile/ios-exportar.sh
+
+      - name: Apagar o keychain, o perfil e a chave temporários
+        if: ${{ always() }}
+        run: bash scripts/mobile/ios-limpar-assinatura.sh
