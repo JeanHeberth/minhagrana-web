@@ -21,6 +21,7 @@
     "e2e": "playwright test",
     "e2e:massa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/support/preparar-massa.ts",
     "test:massa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/e2e/*.test.ts",
+    "test:workflow": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/ci/*.test.ts",
     "test:tomcat": "bash scripts/tomcat/testar-fallback.sh"
   },
   "private": true,
