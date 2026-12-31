@@ -27,9 +27,11 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - uses: ./.github/actions/preparar-ios
+        with:
+          cache-npm: 'true'
 
       - name: Compilar o app sem assinatura
         run: |
@@ -47,13 +49,17 @@ jobs:
       group: testflight
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      # MG-231: o token não fica no .git deste job, que assina o app.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Apontar o app para a API publicada
         env:
           IOS_API_URL: ${{ vars.IOS_API_URL }}
         run: bash scripts/mobile/ios-configurar-api.sh
 
+      # MG-231: sem cache-npm, para nenhum cache compartilhado entrar no job que assina.
       - uses: ./.github/actions/preparar-ios
 
       - name: Preparar a assinatura
