@@ -116,7 +116,8 @@
               "buildTarget": "minhagrana-web:build:development"
             },
             "homologacao": {
-              "buildTarget": "minhagrana-web:build:homologacao"
+              "buildTarget": "minhagrana-web:build:homologacao",
+              "proxyConfig": "proxy.homologacao.json"
             },
             "mobile": {
               "buildTarget": "minhagrana-web:build:mobile"

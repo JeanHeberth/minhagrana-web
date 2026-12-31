@@ -54,23 +54,16 @@ SPRING_MONGODB_URI='mongodb://localhost:27017/minha-granaDB?directConnection=tru
 Com o Tailscale conectado, execute `npm run start:homologacao` e acesse
 `http://localhost:4200`. Para gerar o build, execute `npm run build:homologacao`.
 
-A base da API é `http://100.83.72.100:9999/minhagrana-api/api`. O prefixo
-`/minhagrana-api` corresponde ao contexto da aplicação no Tomcat.
+A base da API é `/minhagrana-api/api`, relativa à origem da página (o prefixo
+`/minhagrana-api` é o contexto da aplicação no Tomcat). O bundle publicado não tem host nem IP:
+aberto pelo nome ou pelo IP do servidor, o front chama a API na mesma origem.
 
-No servidor da API, inclua em `AUTH_ORIGENS_PERMITIDAS` a origem exata do front
-(protocolo, host e porta, sem barra final). Para a execução local padrão, use
-`AUTH_ORIGENS_PERMITIDAS=http://localhost:4200`. Configure `AUTH_COOKIE_SEGURO=false`
-somente na homologação com HTTP via Tailscale.
+No `npm run start:homologacao`, o `proxy.homologacao.json` encaminha `/minhagrana-api` para
+`http://100.83.72.100:9999`. Para o navegador, a API fica em `http://localhost:4200`, e o cookie
+`refreshToken` (`HttpOnly`, `SameSite=Strict`) continua valendo na renovação da sessão.
 
-Essas variáveis são responsabilidade de quem opera o servidor. O front envia as
-requisições de auth com `withCredentials: true`; por isso a origem do front precisa
-estar exatamente em `AUTH_ORIGENS_PERMITIDAS`.
-
-Limitação conhecida: a API emite o cookie `refreshToken` com `SameSite=Strict`. Com o
-front em `http://localhost:4200` e a API em `http://100.83.72.100:9999`, os sites são
-diferentes (cross-site) e o navegador tende a descartar esse cookie. O login pode
-responder, mas a renovação da sessão (refresh) não funcionará até o PO decidir a
-abordagem (por exemplo, servir o front pelo mesmo host da API ou ajustar o cookie).
+No servidor da API, mantenha `AUTH_COOKIE_SEGURO=false` somente na homologação com HTTP via
+Tailscale. Essa variável é responsabilidade de quem opera o servidor.
 
 ### Rotas internas no Tomcat (fallback de SPA)
 

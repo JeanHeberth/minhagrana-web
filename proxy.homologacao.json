@@ -1,0 +1,5 @@
+{
+  "/minhagrana-api": {
+    "target": "http://100.83.72.100:9999"
+  }
+}
