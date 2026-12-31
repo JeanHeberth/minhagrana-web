@@ -1,0 +1,24 @@
+name: Preparar o projeto Android
+description: JDK, Android SDK, build mobile do Angular e cap sync. Requer as dependências do npm já instaladas.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: Instalar o Android SDK
+      shell: bash
+      run: |
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+
+    - name: Compilar o Angular (configuration mobile)
+      shell: bash
+      run: ./node_modules/.bin/ng build --configuration mobile
+
+    - name: Sincronizar o projeto Android
+      shell: bash
+      run: ./node_modules/.bin/cap sync android
