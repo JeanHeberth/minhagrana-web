@@ -1,4 +1,5 @@
+// Relativa à origem da página: vale pelo nome e pelo IP. No ng serve, proxy.homologacao.json encaminha.
 export const environment = {
   production: false,
-  apiUrl: 'http://100.83.72.100:9999/minhagrana-api/api',
+  apiUrl: '/minhagrana-api/api',
 };
